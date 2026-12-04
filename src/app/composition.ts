@@ -1,11 +1,11 @@
-import { HouseholdQueries } from "../entrypoints/api/queries.js";
-import type { Records } from "../domain/records/records.js";
-import type { ContextBuilder } from "../harness/context/builder.js";
-import type { ModelProvider } from "../harness/model/provider.js";
-import { AgentLoop } from "../harness/run/loop.js";
-import type { Checkpoints } from "../harness/run/contract.js";
-import type { ToolGateway } from "../harness/tools/gateway.js";
-import { RunCoordinator, type RunQueue } from "../runtime/worker/coordinator.js";
+import { HouseholdQueries } from "../adapters/api/queries.js";
+import type { PointsLedger } from "../contexts/points/ledger.js";
+import type { ContextBuilder } from "../agent/harness/context/builder.js";
+import type { ModelProvider } from "../agent/harness/model/provider.js";
+import { AgentLoop } from "../agent/harness/run/loop.js";
+import type { Checkpoints } from "../agent/harness/run/contract.js";
+import type { ToolGateway } from "../agent/harness/tools/gateway.js";
+import { RunCoordinator, type RunQueue } from "../agent/runtime/worker/coordinator.js";
 
 export interface ApplicationPorts {
   queue: RunQueue;
@@ -13,13 +13,13 @@ export interface ApplicationPorts {
   model: ModelProvider;
   tools: ToolGateway;
   checkpoints: Checkpoints;
-  records: Records;
+  ledger: PointsLedger;
 }
 
 export function composeApplication(ports: ApplicationPorts) {
   const agent = new AgentLoop(ports.context, ports.model, ports.tools, ports.checkpoints);
   return {
     worker: new RunCoordinator(ports.queue, agent),
-    queries: new HouseholdQueries(ports.records),
+    queries: new HouseholdQueries(ports.ledger),
   };
 }

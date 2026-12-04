@@ -4,6 +4,35 @@ Status: Proposed for review.
 
 Homie is a household agent. Members use existing chat channels for everyday requests; a web interface and devices can read authorized views of the same data. The first deployment serves one household. The design keeps household identity explicit so the agent's execution policy can later apply independently to each household.
 
+## Bounded contexts
+
+Organize the modular monolith by the decisions each business context owns.
+Context boundaries apply within one deployment and database. Each context
+owns its writes and exposes operations or queries to other modules.
+
+| Context | Aggregate or consistency boundary | Rule owned here |
+| --- | --- | --- |
+| Access | Approval request and delegation | Bind approval to a specific action, approver, expiry, and resource version. |
+| Points | One member ledger within a household | Apply an operation once. A correction adds an entry, preserving the original award. |
+| Records | Record definition and individual record | Interpret a record against the definition version used to create it. |
+| Tasks | Task | Only the task decides whether evidence satisfies its completion criterion. |
+| Memory | Scoped memory entry | Preserve source and visibility when replacing an entry at its expected version. |
+
+Access supplies actor and audience scope to each context. The agent is an
+application-level consumer of these operations. Its tool gateway checks access
+before routing a command. Web and device adapters use the same authorized
+business ports. Domain modules have no dependency on the agent loop or chat
+provider.
+
+For a points award, the chat adapter identifies the member, the agent selects
+the award operation, and Points records the ledger entry under its operation
+ID. A display later reads the balance from Points. For an exam follow-up,
+Records owns the exam result. A task application handler resolves an
+authorized reference to that result and passes the verified evidence to Tasks.
+Tasks owns completion and the scheduler observes that state before sending a
+reminder. A single member can participate in both workflows without becoming
+the root of a transaction spanning the whole household.
+
 ## Runtime and deployment
 
 Build a TypeScript modular monolith on Node.js with PostgreSQL. Use model APIs through a thin provider adapter. Homie owns context assembly, the model and tool loop, permissions, delegation, and task semantics. A coding agent or managed agent runtime is not a dependency.

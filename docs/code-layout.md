@@ -1,28 +1,27 @@
 # Code Layout
 
-The top-level source directories separate responsibilities. The two execution
-layers answer different questions: runtime decides when work runs; the harness
-decides how a model-assisted run executes.
+Start with the [context map](architecture.md#bounded-contexts). Each folder
+under `src/contexts` owns a business vocabulary and its public operations.
+Introduce internal domain, application, and persistence files as concrete
+behavior requires them.
 
-| Directory | What belongs here |
+| Directory | Responsibility |
 | --- | --- |
-| `src/app` | Assembly of the worker and query service from injected implementations. |
-| `src/entrypoints` | Chat input and output contracts, and the query surface shared by Web and devices. |
-| `src/runtime` | Event admission, run scheduling, timers, delivery, and background jobs. |
-| `src/harness` | Scoped context assembly, model calls, and tool mediation inside one run. |
-| `src/domain` | Household capabilities: records, tasks, memory, and approvals. Each module owns its own contracts. |
-| `src/contracts` | Data structures exchanged across layers: events, actor and audience scope, and JSON values. This directory contains types only and does not own business behavior. |
+| `contexts/access` | Principals, audiences, delegations, and approval requests. |
+| `contexts/points` | The member ledger, including awards, corrections, and balance queries. |
+| `contexts/records` | Extensible household record definitions and entries. |
+| `contexts/tasks` | Commitments, progress, and completion criteria. |
+| `contexts/memory` | Attributed and scoped preferences and instructions. |
+| `agent` | Agent event envelope, session execution, scheduling, delivery, and delegation. |
+| `adapters` | Chat integration and the Web and device query surface. |
+| `app` | Wiring of the worker, model, tools, and business ports. |
+| `shared` | Generic JSON representation. |
 
-Database adapters will implement the relevant ports under
-`src/infrastructure/postgres/`; see the [persistence requirements](postgres.md).
+Follow the [composition root](../src/app/composition.ts) into the
+[coordinator](../src/agent/runtime/worker/coordinator.ts) and
+[agent loop](../src/agent/harness/run/loop.ts). The
+[balance query](../src/adapters/api/queries.ts) shows a second path to the
+same points context without model execution.
 
-To review execution flow, start at [application composition](../src/app/composition.ts).
-The [run coordinator](../src/runtime/worker/coordinator.ts) claims and finishes
-work. It delegates one run to the [agent loop](../src/harness/run/loop.ts),
-which assembles context, calls the model, and routes tool requests through the
-gateway. Web and device balance queries use the records port without starting
-an agent run.
-
-Run `npm ci` and `npm run typecheck` to verify the scaffold. It does not start a
-server or connect to live services. Runtime ownership, authorization, and
-recovery remain implementation requirements.
+Run `npm ci` and `npm run typecheck` to check the scaffold.
+See the [PostgreSQL requirements](postgres.md) for persistence implementation.
