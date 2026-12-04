@@ -1,4 +1,4 @@
-import type { Run, RunOutcome } from "../../harness/run/contract.js";
+import type { Run, RunOutcome } from "./run-types.js";
 
 export interface RunQueue {
   claimNext(now: number): Promise<Run | null>;

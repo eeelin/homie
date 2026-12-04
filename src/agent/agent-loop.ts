@@ -1,7 +1,7 @@
-import type { ContextBuilder, ToolObservation } from "../context/builder.js";
-import type { ModelProvider } from "../model/provider.js";
-import type { ToolGateway } from "../tools/gateway.js";
-import type { Checkpoints, Run, RunOutcome } from "./contract.js";
+import type { ContextBuilder, ToolObservation } from "./context-builder.js";
+import type { ModelProvider } from "./model-provider.js";
+import type { ToolGateway } from "./tool-gateway.js";
+import type { Checkpoints, Run, RunOutcome } from "./run-types.js";
 
 export class AgentLoop {
   constructor(

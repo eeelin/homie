@@ -14,3 +14,7 @@ export interface AgentEvent {
   sessionId: string;
   payload: EventPayload;
 }
+
+export interface Inbox {
+  enqueue(event: AgentEvent): Promise<"accepted" | "duplicate">;
+}

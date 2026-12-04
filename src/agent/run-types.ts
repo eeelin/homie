@@ -1,5 +1,5 @@
-import type { AgentEvent } from "../../event.js";
-import type { ToolObservation } from "../context/builder.js";
+import type { AgentEvent } from "./events.js";
+import type { ToolObservation } from "./context-builder.js";
 
 export interface Run {
   id: string;

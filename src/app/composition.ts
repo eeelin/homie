@@ -1,11 +1,11 @@
 import { HouseholdQueries } from "../adapters/api/queries.js";
 import type { RecordLedger } from "../records/ledger.js";
-import type { ContextBuilder } from "../agent/harness/context/builder.js";
-import type { ModelProvider } from "../agent/harness/model/provider.js";
-import { AgentLoop } from "../agent/harness/run/loop.js";
-import type { Checkpoints } from "../agent/harness/run/contract.js";
-import type { ToolGateway } from "../agent/harness/tools/gateway.js";
-import { RunCoordinator, type RunQueue } from "../agent/runtime/worker/coordinator.js";
+import type { ContextBuilder } from "../agent/context-builder.js";
+import type { ModelProvider } from "../agent/model-provider.js";
+import { AgentLoop } from "../agent/agent-loop.js";
+import type { Checkpoints } from "../agent/run-types.js";
+import type { ToolGateway } from "../agent/tool-gateway.js";
+import { RunCoordinator, type RunQueue } from "../agent/run-coordinator.js";
 
 export interface ApplicationPorts {
   queue: RunQueue;
