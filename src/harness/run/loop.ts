@@ -1,0 +1,30 @@
+import type { ContextBuilder, ToolObservation } from "../context/builder.js";
+import type { ModelProvider } from "../model/provider.js";
+import type { ToolGateway } from "../tools/gateway.js";
+import type { Checkpoints, Run, RunOutcome } from "./contract.js";
+
+export class AgentLoop {
+  constructor(
+    private readonly context: ContextBuilder,
+    private readonly model: ModelProvider,
+    private readonly tools: ToolGateway,
+    private readonly checkpoints: Checkpoints,
+  ) {}
+
+  async execute(run: Run, signal: AbortSignal): Promise<RunOutcome> {
+    const observations: ToolObservation[] = [];
+    for (let step = 0; step < run.modelStepLimit; step += 1) {
+      signal.throwIfAborted();
+      const context = await this.context.build(run, observations, signal);
+      const tools = await this.tools.available(run);
+      signal.throwIfAborted();
+      const turn = await this.model.next({ ...context, tools }, signal);
+      if (turn.kind === "reply") return turn;
+      signal.throwIfAborted();
+      const result = await this.tools.execute(run, turn.call, signal);
+      if (result.kind === "waiting") return result;
+      observations.push({ callId: turn.call.id, value: result.value });
+    }
+    return { kind: "yield", checkpointRef: await this.checkpoints.save(run, observations, signal) };
+  }
+}
