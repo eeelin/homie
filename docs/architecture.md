@@ -15,7 +15,6 @@ owns its writes and exposes operations or queries to other modules.
 | Access | Approval request and delegation | Bind approval to a specific action, approver, expiry, and resource version. |
 | Records | Record definition, individual record, and numeric ledger stream | Validate records against their definition version. Apply ledger operations once and preserve corrections as new entries. |
 | Tasks | Task | Only the task decides whether evidence satisfies its completion criterion. |
-| Memory | Scoped memory entry | Preserve source and visibility when replacing an entry at its expected version. |
 
 Access supplies actor and audience scope to each context. The agent is an
 application-level consumer of these operations. Its tool gateway checks access

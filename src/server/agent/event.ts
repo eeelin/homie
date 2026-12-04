@@ -1,4 +1,4 @@
-import type { AccessScope } from "../contexts/access/scope.js";
+import type { AccessScope } from "../access/scope.js";
 
 export type EventPayload =
   | { kind: "message"; text: string }

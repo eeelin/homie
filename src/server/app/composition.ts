@@ -1,5 +1,5 @@
 import { HouseholdQueries } from "../adapters/api/queries.js";
-import type { RecordLedger } from "../contexts/records/ledger.js";
+import type { RecordLedger } from "../records/ledger.js";
 import type { ContextBuilder } from "../agent/harness/context/builder.js";
 import type { ModelProvider } from "../agent/harness/model/provider.js";
 import { AgentLoop } from "../agent/harness/run/loop.js";

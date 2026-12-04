@@ -1,26 +1,30 @@
 # Code Layout
 
-Start with the [context map](architecture.md#bounded-contexts). Each folder
-under `src/contexts` owns a business vocabulary and its public operations.
-Introduce internal domain, application, and persistence files as concrete
-behavior requires them.
+`src/server/` contains the backend. Its business modules sit directly under
+the server directory. See the [context map](architecture.md#bounded-contexts)
+for their ownership and consistency rules.
 
-| Directory | Responsibility |
+| Server directory | Responsibility |
 | --- | --- |
-| `contexts/access` | Principals, audiences, delegations, and approval requests. |
-| `contexts/records` | Extensible household record definitions, entries, and numeric ledgers. |
-| `contexts/tasks` | Commitments, progress, and completion criteria. |
-| `contexts/memory` | Attributed and scoped preferences and instructions. |
-| `agent` | Agent event envelope, session execution, scheduling, delivery, and delegation. |
-| `adapters` | Chat integration and the Web and device query surface. |
-| `app` | Wiring of the worker, model, tools, and business ports. |
-| `shared` | Generic JSON representation. |
+| `access` | Principals, audiences, delegations, and approval requests. |
+| `records` | Record definitions, entries, and numeric ledgers. |
+| `tasks` | Commitments, progress, and completion criteria. |
+| `agent` | Events, execution, scheduling, delivery, and delegation. |
+| `agent/memory` | Attributed and scoped preferences and instructions used during agent execution. |
+| `adapters` | Chat integration and the API query surface for Web and devices. |
+| `app` | Wiring of server components and their ports. |
+| `shared` | Generic JSON representation used by server modules. |
 
-Follow the [composition root](../src/app/composition.ts) into the
-[coordinator](../src/agent/runtime/worker/coordinator.ts) and
-[agent loop](../src/agent/harness/run/loop.ts). The
-[balance query](../src/adapters/api/queries.ts) shows a second path to the
-same Records context without model execution.
+Browser code will live under `src/web/` when the first Web feature is added.
+Web and device clients call the authorized server API and use its published
+request and response shapes. Server modules own authorization, model calls,
+and persistence.
+
+Follow the [composition root](../src/server/app/composition.ts) into the
+[run coordinator](../src/server/agent/runtime/worker/coordinator.ts) and
+[agent loop](../src/server/agent/harness/run/loop.ts). The
+[balance query](../src/server/adapters/api/queries.ts) calls Records directly
+through its scoped query interface.
 
 Run `npm ci` and `npm run typecheck` to check the scaffold.
 See the [PostgreSQL requirements](postgres.md) for persistence implementation.

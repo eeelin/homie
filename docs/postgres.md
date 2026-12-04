@@ -1,7 +1,7 @@
 # PostgreSQL Boundary
 
 Concrete persistence adapters and migrations will live under
-`src/adapters/postgres/` when implemented.
+`src/server/adapters/postgres/` when implemented.
 
 - Claiming work must atomically enforce at most one active main-agent run per
   household. Finish, failure, and effect commits must reject stale ownership
