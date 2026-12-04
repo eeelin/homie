@@ -13,8 +13,7 @@ owns its writes and exposes operations or queries to other modules.
 | Context | Aggregate or consistency boundary | Rule owned here |
 | --- | --- | --- |
 | Access | Approval request and delegation | Bind approval to a specific action, approver, expiry, and resource version. |
-| Points | One member ledger within a household | Apply an operation once. A correction adds an entry, preserving the original award. |
-| Records | Record definition and individual record | Interpret a record against the definition version used to create it. |
+| Records | Record definition, individual record, and numeric ledger stream | Validate records against their definition version. Apply ledger operations once and preserve corrections as new entries. |
 | Tasks | Task | Only the task decides whether evidence satisfies its completion criterion. |
 | Memory | Scoped memory entry | Preserve source and visibility when replacing an entry at its expected version. |
 
@@ -25,8 +24,8 @@ business ports. Domain modules have no dependency on the agent loop or chat
 provider.
 
 For a points award, the chat adapter identifies the member, the agent selects
-the award operation, and Points records the ledger entry under its operation
-ID. A display later reads the balance from Points. For an exam follow-up,
+the award operation, and Records appends to the configured ledger under its operation
+ID. A display later reads the ledger balance from Records. For an exam follow-up,
 Records owns the exam result. A task application handler resolves an
 authorized reference to that result and passes the verified evidence to Tasks.
 Tasks owns completion and the scheduler observes that state before sending a
@@ -86,7 +85,7 @@ For an approval, persist the proposed action, eligible approver, expiration, and
 | Memory | Instructions, preferences, and context with attribution, visibility, and scope. |
 | Inbox and outbox | Durable incoming events and outgoing delivery intents, with processing state. |
 
-Keep permission, audit, and system schemas under application control. The agent may propose versioned business record definitions through validated tools, for example a new exam tracker. The application validates definitions and data, constrains who can change them, and protects the stable API views consumed by clients. Points balances derive from ledger entries. Corrections add an auditable adjustment. Do not duplicate authoritative facts in free-text memory.
+Keep permission, audit, and system schemas under application control. The agent may propose versioned business record definitions through validated tools, for example a new exam tracker. The application validates definitions and data, constrains who can change them, and protects the stable API views consumed by clients. A numeric ledger stream is scoped by household, record definition, and subject. Its balance derives from its entries. Points are one use of a numeric ledger. Corrections add an auditable adjustment. Do not duplicate authoritative facts in free-text memory.
 
 Write memory through the harness as scoped entries. Separate explicit instructions from inferred preferences. Sequential runs prevent overlapping main-agent memory writes, but conflicting member instructions still require an applicable household rule or clarification. Use transactional domain operations and version checks where a stale update could overwrite a newer change from the Web or a resumed task.
 

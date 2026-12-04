@@ -1,10 +1,10 @@
 import type { AccessScope } from "../../contexts/access/scope.js";
-import type { PointsLedger } from "../../contexts/points/ledger.js";
+import type { RecordLedger } from "../../contexts/records/ledger.js";
 
 export class HouseholdQueries {
-  constructor(private readonly ledger: Pick<PointsLedger, "readBalance">) {}
+  constructor(private readonly ledger: Pick<RecordLedger, "readBalance">) {}
 
-  readPoints(scope: AccessScope, memberId: string): Promise<number> {
-    return this.ledger.readBalance(scope, memberId);
+  readRecordBalance(scope: AccessScope, stream: { definitionId: string; subjectId: string }): Promise<number> {
+    return this.ledger.readBalance(scope, stream);
   }
 }
