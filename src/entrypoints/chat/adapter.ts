@@ -1,4 +1,4 @@
-import type { AgentEvent } from "../../core/event.js";
+import type { AgentEvent } from "../../contracts/event.js";
 import type { DeliveryIntent } from "../../runtime/delivery/outbox.js";
 
 export interface ChatAdapter {

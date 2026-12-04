@@ -1,7 +1,7 @@
 # PostgreSQL Boundary
 
-This directory is reserved for concrete persistence adapters and migrations. It
-contains no database driver or runtime implementation yet.
+Concrete persistence adapters and migrations will live under
+`src/infrastructure/postgres/` when implemented.
 
 - Claiming work must atomically enforce at most one active main-agent run per
   household. Finish, failure, and effect commits must reject stale ownership

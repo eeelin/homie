@@ -1,4 +1,4 @@
-import type { Json } from "../../core/json.js";
+import type { Json } from "../../contracts/json.js";
 
 export interface JobRequest {
   id: string;

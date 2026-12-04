@@ -1,4 +1,4 @@
-import type { Json } from "../../core/json.js";
+import type { Json } from "../../contracts/json.js";
 import type { ToolCall, ToolDescriptor } from "../model/provider.js";
 import type { Run } from "../run/contract.js";
 

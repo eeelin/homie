@@ -1,5 +1,5 @@
-import type { Json } from "../../core/json.js";
-import type { AccessScope } from "../../core/scope.js";
+import type { Json } from "../../contracts/json.js";
+import type { AccessScope } from "../../contracts/scope.js";
 
 export interface ApprovalRequest {
   id: string;

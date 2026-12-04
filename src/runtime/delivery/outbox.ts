@@ -1,4 +1,4 @@
-import type { AccessScope } from "../../core/scope.js";
+import type { AccessScope } from "../../contracts/scope.js";
 
 export interface DeliveryIntent {
   id: string;
