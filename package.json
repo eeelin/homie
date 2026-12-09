@@ -4,9 +4,12 @@
   "packageManager": "pnpm@10.34.10",
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json"
+    "typecheck": "tsc --project tsconfig.json",
+    "chat": "npm run build && node dist/adapters/cli/chat.js",
+    "build": "tsc --project tsconfig.json --noEmit false --rootDir src --outDir dist"
   },
   "devDependencies": {
+    "@types/node": "^24.19.4",
     "typescript": "5.9.3"
   }
 }
