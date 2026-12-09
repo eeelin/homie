@@ -1,0 +1,32 @@
+# Code Layout
+
+`src/` contains the Homie application. Its business modules sit directly under
+the source directory. See the [context map](architecture.md#bounded-contexts)
+for their ownership and consistency rules.
+
+| Server directory | Responsibility |
+| --- | --- |
+| `access` | Principals, audiences, delegations, and approval requests. |
+| `records` | Record definitions, entries, and numeric ledgers. |
+| `tasks` | Commitments, progress, and completion criteria. |
+| `agent` | Events, execution, scheduling, delivery, and delegation. |
+| `agent/memory.ts` | Attributed and scoped preferences and instructions used during agent execution. |
+| `adapters` | Chat integration and the API query surface for Web and devices. |
+| `app` | Wiring of server components and their ports. |
+| `shared` | Generic JSON representation used by server modules. |
+
+Agent modules use descriptive filenames in a flat directory.
+
+Browser code will live under `apps/web/` when the first Web feature is added.
+Web and device clients call the authorized server API and use its published
+request and response shapes. Server modules own authorization, model calls,
+and persistence.
+
+Follow the [composition root](../src/app/composition.ts) into the
+[run coordinator](../src/agent/run-coordinator.ts) and
+[agent loop](../src/agent/agent-loop.ts). The
+[balance query](../src/adapters/api/queries.ts) calls Records directly
+through its scoped query interface.
+
+Run `npm ci` and `npm run typecheck` to check the scaffold.
+See the [PostgreSQL requirements](postgres.md) for persistence implementation.

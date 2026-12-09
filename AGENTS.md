@@ -1,0 +1,20 @@
+# Development Constraints
+
+## Language
+
+- Use English for all repository documentation and code, including comments, docstrings, identifiers, commit messages, and pull request titles and descriptions.
+
+## Pull Requests and Review
+
+- Make all code changes on a feature branch and submit a pull request for the repository owner's review before merging into the default branch.
+- Do not commit code directly to the default branch or bypass pull request review.
+- Merge only after the repository owner has explicitly approved the pull request. Opening a pull request does not authorize merging it.
+
+## Verification Evidence
+
+- Every code pull request must include artifacts from testing and verification of the submitted changes.
+- Choose evidence appropriate to the change, such as test reports, command output, screenshots, recordings, or reproducible API request and response examples.
+- Attach artifacts to the pull request or provide accessible links in its description. A statement that tests passed is not sufficient evidence.
+- Identify the tested commit and include the verification commands, environment, results, and any limitations needed to interpret the artifacts.
+- After changes invalidate prior verification, rerun the affected checks and update the evidence before requesting approval.
+- Use synthetic or sanitized data in artifacts; never include credentials or private family data.
