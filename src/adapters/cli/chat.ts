@@ -3,10 +3,14 @@ import { createInterface } from "node:readline";
 import { AgentLoop } from "../../agent/agent-loop.js";
 import type { ModelContext, ModelProvider } from "../../agent/model-provider.js";
 import { ChatCompletionsProvider } from "../model/chat-completions.js";
+import { signInWithChatGpt } from "../model/chatgpt-auth.js";
+import { ChatGptResponsesProvider } from "../model/chatgpt-responses.js";
 
 async function main(): Promise<void> {
   const mock = process.argv.includes("--mock");
-  const model = mock ? mockProvider : configuredProvider();
+  const chatgpt = process.argv.includes("--chatgpt");
+  if (mock && chatgpt) throw new Error("Choose either --mock or --chatgpt.");
+  const model = mock ? mockProvider : chatgpt ? await chatGptProvider() : configuredProvider();
   const sessionId = randomUUID();
   const history: ModelContext["history"][number][] = [];
   const loop = new AgentLoop(
@@ -17,7 +21,7 @@ async function main(): Promise<void> {
   );
 
   const terminal = createInterface({ input: process.stdin, output: process.stdout, terminal: Boolean(process.stdin.isTTY) });
-  console.log(`Homie (${mock ? "mock" : "model"}). Type /exit to quit or /reset to clear history.`);
+  console.log(`Homie (${mock ? "mock" : chatgpt ? "ChatGPT plan" : "model"}). Type /exit to quit or /reset to clear history.`);
   try {
     terminal.setPrompt("You> ");
     if (process.stdin.isTTY) terminal.prompt();
@@ -71,6 +75,12 @@ function configuredProvider(): ModelProvider {
     throw new Error("Set HOMIE_MODEL_URL and HOMIE_MODEL, or run npm run chat -- --mock.");
   }
   return new ChatCompletionsProvider(HOMIE_MODEL_URL, HOMIE_MODEL, HOMIE_API_KEY);
+}
+
+async function chatGptProvider(): Promise<ModelProvider> {
+  const model = process.env.HOMIE_MODEL;
+  if (!model) throw new Error("Set HOMIE_MODEL to a model available on your ChatGPT plan.");
+  return new ChatGptResponsesProvider(model, await signInWithChatGpt());
 }
 
 main().catch((error: unknown) => {
