@@ -22,8 +22,11 @@ machine, sign in, and approve ChatGPT plan usage. Requests use the public
 Responses API. Manage access and plan usage in
 [ChatGPT settings](https://chatgpt.com/settings/usage).
 
-The preview saves the host and client registration under
-`~/.config/homie/chatgpt-registration.json`. The access token stays in memory.
-On restart or token expiration, start chat again and authorize in the browser.
+The preview saves its registration and OAuth credentials in the owner-only
+file `~/.config/homie/chatgpt-registration.json`. It reuses the authorization
+across restarts and refreshes expiring tokens automatically. If the grant
+expires or is revoked, Homie prompts for authorization again when refresh
+fails with `invalid_grant`. To explicitly sign in again, run
+`npm run chat -- --chatgpt --reauthorize`.
 This mode is intended for local personal use and requires an eligible plan.
 See [OpenAI's sign-in guide](https://developers.openai.com/siwc/token-sharing-open-source).

@@ -80,7 +80,8 @@ function configuredProvider(): ModelProvider {
 async function chatGptProvider(): Promise<ModelProvider> {
   const model = process.env.HOMIE_MODEL;
   if (!model) throw new Error("Set HOMIE_MODEL to a model available on your ChatGPT plan.");
-  return new ChatGptResponsesProvider(model, await signInWithChatGpt());
+  await signInWithChatGpt(process.argv.includes("--reauthorize"));
+  return new ChatGptResponsesProvider(model, () => signInWithChatGpt());
 }
 
 main().catch((error: unknown) => {

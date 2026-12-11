@@ -1,7 +1,7 @@
 import type { ModelContext, ModelProvider, ModelTurn } from "../../agent/model-provider.js";
 
 export class ChatGptResponsesProvider implements ModelProvider {
-  constructor(private readonly model: string, private readonly accessToken: string) {}
+  constructor(private readonly model: string, private readonly accessToken: () => Promise<string>) {}
 
   async next(context: ModelContext, signal: AbortSignal): Promise<ModelTurn> {
     const response = await fetch("https://api.openai.com/v1/responses", {
@@ -9,7 +9,7 @@ export class ChatGptResponsesProvider implements ModelProvider {
       redirect: "error",
       signal,
       headers: {
-        Authorization: `Bearer ${this.accessToken}`,
+        Authorization: `Bearer ${await this.accessToken()}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -23,7 +23,7 @@ export class ChatGptResponsesProvider implements ModelProvider {
         store: false,
       }),
     });
-    if (response.status === 401) throw new Error("ChatGPT authorization expired. Restart chat to sign in again.");
+    if (response.status === 401) throw new Error("ChatGPT rejected the saved authorization. Restart with --chatgpt --reauthorize.");
     if (!response.ok || !response.body) throw new Error(`ChatGPT request failed (HTTP ${response.status}).`);
     return { kind: "reply", text: await readCompletedReply(response.body) };
   }

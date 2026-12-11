@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import lockfile from "proper-lockfile";
 
 const issuer = "https://auth.openai.com";
 const resource = "https://api.openai.com/v1";
@@ -15,12 +16,37 @@ interface Registration {
   hostId: string;
   clientId?: string;
   subject?: string;
+  credentials?: Credentials;
 }
 
-export async function signInWithChatGpt(): Promise<string> {
+interface Credentials {
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: number;
+}
+
+interface TokenResponse {
+  access_token?: string;
+  refresh_token?: string;
+  expires_in?: number;
+  id_token?: string;
+  scope?: string;
+  error?: string;
+}
+
+export async function signInWithChatGpt(force = false): Promise<string> {
   const directory = join(homedir(), ".config", "homie");
   const file = join(directory, "chatgpt-registration.json");
   await mkdir(directory, { recursive: true, mode: 0o700 });
+  const unlock = await lockfile.lock(directory, { retries: { retries: 5, minTimeout: 200 } });
+  try {
+    return await loadOrAuthorize(directory, file, force);
+  } finally {
+    await unlock();
+  }
+}
+
+async function loadOrAuthorize(directory: string, file: string, force: boolean): Promise<string> {
   const save = async (registration: Registration) => {
     const temporary = join(directory, randomUUID());
     try {
@@ -40,21 +66,33 @@ export async function signInWithChatGpt(): Promise<string> {
     await save(registration);
   }
 
+  const saved = registration.credentials;
+  if (!force && saved && registration.clientId) {
+    if (saved.expiresAt > Date.now() + 60_000) return saved.accessToken;
+    const response = await exchangeToken({
+      grant_type: "refresh_token", client_id: registration.clientId, refresh_token: saved.refreshToken,
+    });
+    const token = await response.json() as TokenResponse;
+    if (response.ok) {
+      const credentials = readCredentials(token, saved.refreshToken);
+      await save({ ...registration, credentials });
+      return credentials.accessToken;
+    }
+    if (token.error !== "invalid_grant") {
+      throw new Error(`ChatGPT token refresh failed (HTTP ${response.status}).`);
+    }
+  }
+
   const state = randomBytes(32).toString("base64url");
   const nonce = randomBytes(32).toString("base64url");
   const verifier = randomBytes(32).toString("base64url");
   const { code, clientId, redirectUri } = await receiveAuthorization(registration, state, nonce, verifier);
-  const response = await fetch(issuer + "/api/accounts/oauth/token", {
-    method: "POST",
-    redirect: "error",
-    signal: AbortSignal.timeout(30_000),
-    body: new URLSearchParams({
+  const response = await exchangeToken({
       grant_type: "authorization_code", client_id: clientId, code,
-      code_verifier: verifier, redirect_uri: redirectUri, resource,
-    }),
+      code_verifier: verifier, redirect_uri: redirectUri,
   });
   if (!response.ok) throw new Error(`ChatGPT token exchange failed (HTTP ${response.status}).`);
-  const token = await response.json() as { access_token?: string; id_token?: string; scope?: string };
+  const token = await response.json() as TokenResponse;
   if (typeof token.id_token !== "string") throw new Error("ChatGPT did not return an ID token.");
   const { payload } = await jwtVerify(token.id_token, keys, {
     issuer, audience: clientId, algorithms: ["RS256"], requiredClaims: ["exp", "sub", "nonce"],
@@ -62,11 +100,31 @@ export async function signInWithChatGpt(): Promise<string> {
   if (payload.nonce !== nonce || !payload.sub || (registration.subject && registration.subject !== payload.sub)) {
     throw new Error("ChatGPT returned an unexpected identity.");
   }
-  await save({ hostId: registration.hostId, clientId, subject: payload.sub });
-  if (typeof token.access_token !== "string" || !token.scope?.split(/\s+/).includes(requiredScope)) {
+  const credentials = readCredentials(token);
+  await save({ hostId: registration.hostId, clientId, subject: payload.sub, credentials });
+  return credentials.accessToken;
+}
+
+function exchangeToken(form: Record<string, string>): Promise<Response> {
+  return fetch(issuer + "/api/accounts/oauth/token", {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(30_000),
+    body: new URLSearchParams({ ...form, resource }),
+  });
+}
+
+function readCredentials(token: TokenResponse, previousRefreshToken?: string): Credentials {
+  const refreshToken = token.refresh_token ?? previousRefreshToken;
+  if ((!previousRefreshToken || token.scope !== undefined) && !token.scope?.split(/\s+/).includes(requiredScope)) {
     throw new Error("Enable ChatGPT plan usage during authorization before starting chat.");
   }
-  return token.access_token;
+  if (typeof token.access_token !== "string" || !token.access_token ||
+    typeof refreshToken !== "string" || !refreshToken ||
+    typeof token.expires_in !== "number" || !Number.isFinite(token.expires_in) || token.expires_in <= 0) {
+    throw new Error("ChatGPT returned incomplete credentials.");
+  }
+  return { accessToken: token.access_token, refreshToken, expiresAt: Date.now() + token.expires_in * 1000 };
 }
 
 function receiveAuthorization(registration: Registration, state: string, nonce: string, verifier: string) {
