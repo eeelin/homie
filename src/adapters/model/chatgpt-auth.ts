@@ -95,12 +95,14 @@ async function loadOrAuthorize(directory: string, file: string, force: boolean):
     const failure = await response.json().catch(() => null) as TokenResponse | null;
     const codes = ["invalid_grant", "invalid_client", "invalid_request", "invalid_scope", "invalid_target", "unauthorized_client", "unsupported_grant_type"];
     const code = codes.find(candidate => candidate === failure?.error);
+    const requestId = response.headers.get("x-request-id");
+    const trace = requestId && /^[a-zA-Z0-9_-]{1,128}$/.test(requestId) ? ` Request ID: ${requestId}.` : "";
     if (code === "invalid_grant") {
       if (!registration.clientId) await save({ ...registration, clientId });
-      throw new Error(`ChatGPT token exchange failed (HTTP ${response.status}, invalid_grant). Restart chat and use the new authorization link immediately.`);
+      throw new Error(`ChatGPT token exchange failed (HTTP ${response.status}, invalid_grant).${trace} Restart chat and use the new authorization link once.`);
     }
     const detail = code ? `, ${code}` : "";
-    throw new Error(`ChatGPT token exchange failed (HTTP ${response.status}${detail}).`);
+    throw new Error(`ChatGPT token exchange failed (HTTP ${response.status}${detail}).${trace}`);
   }
   const token = await response.json() as TokenResponse;
   if (typeof token.id_token !== "string") throw new Error("ChatGPT did not return an ID token.");
