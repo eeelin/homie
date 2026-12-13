@@ -1,5 +1,5 @@
 import type { OpenAiConfig } from "../../../../schema/agent/model-provider/openai.js";
-import type { ModelProvider } from "../index.js";
+import type { ModelProvider } from "../provider-types.js";
 import { ChatCompletionsProvider } from "./chat-completions.js";
 import { signInWithChatGpt } from "./chatgpt-auth.js";
 import { ChatGptResponsesProvider } from "./chatgpt-responses.js";

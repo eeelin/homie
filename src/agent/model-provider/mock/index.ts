@@ -1,4 +1,4 @@
-import type { ModelProvider } from "../index.js";
+import type { ModelProvider } from "../provider-types.js";
 
 export const mockProvider: ModelProvider = {
   async next({ history }) {

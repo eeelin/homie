@@ -1,4 +1,4 @@
-import type { ModelContext, ModelProvider, ModelTurn } from "../index.js";
+import type { ModelContext, ModelProvider, ModelTurn } from "../provider-types.js";
 
 export class ChatGptResponsesProvider implements ModelProvider {
   constructor(private readonly model: string, private readonly accessToken: () => Promise<string>) {}
