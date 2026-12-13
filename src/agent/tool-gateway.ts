@@ -1,4 +1,4 @@
-import type { Json } from "../shared/json.js";
+import type { Json } from "#shared/json.js";
 import type { ToolCall, ToolDescriptor } from "./model-provider/index.js";
 import type { Run } from "./run-types.js";
 

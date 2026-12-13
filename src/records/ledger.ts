@@ -1,4 +1,4 @@
-import type { AccessScope } from "../access/scope.js";
+import type { AccessScope } from "#access/scope.js";
 
 export interface RecordLedger {
   appendAdjustment(scope: AccessScope, entry: {

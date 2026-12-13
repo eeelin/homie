@@ -1,8 +1,8 @@
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import { Value } from "@sinclair/typebox/value";
-import { ChatErrorSchema, ChatReplySchema, type ChatMessage } from "../../schema/agent/api/chat.js";
-import { startAppServer } from "../app/index.js";
+import { ChatErrorSchema, ChatReplySchema, type ChatMessage } from "#schema/agent/api/chat.js";
+import { startAppServer } from "#app/index.js";
 
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: {

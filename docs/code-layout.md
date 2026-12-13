@@ -28,6 +28,17 @@ domain. `schema/agent/config.ts` composes the provider schemas from
 `schema/agent/model-provider/`. TypeBox supplies both runtime validation and
 TypeScript types. The loader in `src/agent/config.ts` reads and validates JSON.
 
+Use relative imports inside a module and the package import aliases for
+cross-module references. For example, use `#agent/agent-loop.js` and
+`#schema/agent/api/chat.js`. Node resolves the aliases to built files and
+TypeScript resolves the corresponding sources through `rootDir` and
+`outDir`. Keep the `.js` extension in import specifiers.
+
+Run `pnpm run check:imports` to check all TypeScript sources under `src/`
+and `schema/`. Enable the local pre-commit hook by running
+`git config --local core.hooksPath .githooks` after installing dependencies.
+The hook checks staged TypeScript files. CI checks the full tree.
+
 Browser code will live under `apps/web/` when the first Web feature is added.
 Web and device clients call the authorized server API and use its published
 request and response shapes. Server modules own authorization, model calls,

@@ -1,4 +1,4 @@
-import type { AccessScope } from "../access/scope.js";
+import type { AccessScope } from "#access/scope.js";
 
 export type TaskState =
   | "pending" | "active" | "waiting_for_member" | "waiting_for_result"

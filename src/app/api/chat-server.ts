@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { Value } from "@sinclair/typebox/value";
-import { ChatErrorSchema, ChatMessageSchema, ChatReplySchema } from "../../../schema/agent/api/chat.js";
+import { ChatErrorSchema, ChatMessageSchema, ChatReplySchema } from "#schema/agent/api/chat.js";
 import type { ChatOperations } from "../chat-session.js";
 
 export function createChatServer(chat: ChatOperations, token: string) {

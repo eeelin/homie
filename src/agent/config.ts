@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { Value } from "@sinclair/typebox/value";
-import { AgentConfigSchema, type AgentConfig } from "../../schema/agent/config.js";
+import { AgentConfigSchema, type AgentConfig } from "#schema/agent/config.js";
 
 export async function loadAgentConfig(path: string): Promise<AgentConfig> {
   const source = await readFile(path, "utf8");
