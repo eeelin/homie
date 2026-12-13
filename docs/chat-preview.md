@@ -14,6 +14,12 @@ replies echo your input and show the conversation turn count. Use an ignored
 Type `/reset` to clear the conversation or `/exit` to quit. History lives in the
 current process. This preview covers text conversation through the Agent loop.
 
+The CLI starts the app's REST API on a temporary loopback port and uses a
+per-process bearer token. `POST /session/messages` accepts `{"text":"Hello"}`
+and returns a JSON reply. `DELETE /session/messages` clears the preview session
+and returns HTTP 204. TypeBox defines the message, reply, and error shapes in
+`schema/agent/api/chat.ts`. The API closes when the CLI exits.
+
 ## ChatGPT plan sign-in
 
 Create `agent.local.json` with the following settings and replace

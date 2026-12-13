@@ -1,65 +1,52 @@
-import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
-import { AgentLoop } from "../../agent/agent-loop.js";
 import { parseArgs } from "node:util";
-import { loadAgentConfig } from "../../agent/config.js";
-import { createModelProvider, type ModelContext } from "../../agent/model-provider/index.js";
+import { Value } from "@sinclair/typebox/value";
+import { ChatErrorSchema, ChatReplySchema, type ChatMessage } from "../../../schema/agent/api/chat.js";
+import { startChatPreview } from "../../app/chat-preview.js";
 
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: {
     config: { type: "string", default: "agent.json" },
     reauthorize: { type: "boolean", default: false },
   } });
-  const config = await loadAgentConfig(values.config);
-  const model = await createModelProvider(config, values.reauthorize);
-  const sessionId = randomUUID();
-  const history: ModelContext["history"][number][] = [];
-  const loop = new AgentLoop(
-    { build: async () => ({ instructions: ["You are Homie, a helpful household assistant. Reply in the user's language."], history, data: [] }) },
-    model,
-    { available: async () => [], execute: async () => { throw new Error("Tools are unavailable in this preview."); } },
-    { save: async () => { throw new Error("Checkpoints are unavailable in this preview."); } },
-  );
-
+  const api = await startChatPreview(values.config, values.reauthorize);
   const terminal = createInterface({ input: process.stdin, output: process.stdout, terminal: Boolean(process.stdin.isTTY) });
-  console.log(`Homie (${config.provider}/${config.model}). Type /exit to quit or /reset to clear history.`);
   try {
+    console.log(`Homie (${api.label}). Type /exit to quit or /reset to clear history.`);
     terminal.setPrompt("You> ");
     if (process.stdin.isTTY) terminal.prompt();
     for await (const line of terminal) {
-      const message = line.trim();
-      if (message === "/exit") break;
-      if (message === "/reset") {
-        history.length = 0;
-        console.log("Conversation cleared.");
-      } else if (message) {
-        const id = randomUUID();
-        const timeout = 30_000;
-        history.push({ role: "member", text: message });
+      const text = line.trim();
+      if (text === "/exit") break;
+      if (text) {
         try {
-          const outcome = await loop.execute({
-            id,
-            ownershipToken: id,
-            deadlineAt: Date.now() + timeout,
-            modelStepLimit: 1,
-            event: {
-              id, sourceKey: id, sessionId,
-              scope: { householdId: "local", actor: { kind: "member", memberId: "local" }, audience: { kind: "private", memberId: "local" } },
-              payload: { kind: "message", text: message },
-            },
-          }, AbortSignal.timeout(timeout));
-          if (outcome.kind !== "reply") throw new Error("The preview expected a text reply.");
-          history.push({ role: "agent", text: outcome.text });
-          console.log(`Homie> ${outcome.text}`);
+          const reset = text === "/reset";
+          const message: ChatMessage = { text };
+          const response = await fetch(api.url, {
+            method: reset ? "DELETE" : "POST",
+            headers: { Authorization: `Bearer ${api.token}`, "Content-Type": "application/json" },
+            ...(reset ? {} : { body: JSON.stringify(message) }),
+            signal: AbortSignal.timeout(35_000),
+          });
+          if (reset && response.status === 204) {
+            console.log("Conversation cleared.");
+          } else {
+            const payload: unknown = await response.json();
+            if (!response.ok) {
+              throw new Error(Value.Check(ChatErrorSchema, payload) ? payload.error : `Chat API failed (HTTP ${response.status}).`);
+            }
+            if (!Value.Check(ChatReplySchema, payload)) throw new Error("Invalid reply from the chat API.");
+            console.log(`Homie> ${payload.text}`);
+          }
         } catch (error) {
-          history.pop();
-          console.error(error instanceof Error ? error.message : "Model request failed.");
+          console.error(error instanceof Error ? error.message : "Chat request failed.");
         }
       }
       if (process.stdin.isTTY) terminal.prompt();
     }
   } finally {
     terminal.close();
+    api.close();
   }
 }
 
