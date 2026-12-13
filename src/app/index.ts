@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
-import { loadAgentConfig } from "../agent/config.js";
-import { createModelProvider } from "../agent/model-provider/index.js";
+import { loadAgentConfig } from "#agent/config.js";
+import { createModelProvider } from "#agent/model-provider/index.js";
 import { createChatServer } from "./api/chat-server.js";
 import { composeChat } from "./composition.js";
 

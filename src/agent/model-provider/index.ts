@@ -1,4 +1,4 @@
-import type { AgentConfig } from "../../../schema/agent/config.js";
+import type { AgentConfig } from "#schema/agent/config.js";
 import { mockProvider } from "./mock/index.js";
 import { createOpenAiProvider } from "./openai/index.js";
 import type { ModelProvider } from "./provider-types.js";

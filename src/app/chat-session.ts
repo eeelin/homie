@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { ModelContext } from "../agent/model-provider/index.js";
-import type { AgentLoop } from "../agent/agent-loop.js";
-import type { ChatMessage, ChatReply } from "../../schema/agent/api/chat.js";
+import type { ModelContext } from "#agent/model-provider/index.js";
+import type { AgentLoop } from "#agent/agent-loop.js";
+import type { ChatMessage, ChatReply } from "#schema/agent/api/chat.js";
 
 export interface ChatOperations {
   send(message: ChatMessage): Promise<ChatReply>;

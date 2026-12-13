@@ -3,11 +3,19 @@
   "private": true,
   "packageManager": "pnpm@10.34.10",
   "type": "module",
+  "imports": {
+    "#access/*": "./dist/src/access/*",
+    "#agent/*": "./dist/src/agent/*",
+    "#app/*": "./dist/src/app/*",
+    "#records/*": "./dist/src/records/*",
+    "#schema/*": "./dist/schema/*",
+    "#shared/*": "./dist/src/shared/*"
+  },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json",
     "test:e2e": "pnpm run build && node --test \"test/e2e/*.test.mjs\"",
     "chat": "pnpm run build && node dist/src/cli/chat.js",
-    "build": "tsc --project tsconfig.json --noEmit false --outDir dist"
+    "build": "tsc --project tsconfig.json --noEmit false"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
