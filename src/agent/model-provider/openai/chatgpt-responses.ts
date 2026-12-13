@@ -1,4 +1,43 @@
-import type { ModelContext, ModelProvider, ModelTurn } from "../provider-types.js";
+import type { ModelContext, ModelMessage, ModelProvider, ModelTurn } from "../provider-types.js";
+import type { Json } from "#shared/json.js";
+import { parseToolCall } from "../tool-call.js";
+import { functionDefinition } from "./tools.js";
+
+const provider = "openai-responses";
+
+function inputItems(message: ModelMessage): Json[] {
+  if (message.role !== "tool") {
+    return [{ role: message.role === "member" ? "user" : "assistant", content: message.text }];
+  }
+  const { call, continuation, text } = message.turn;
+  const items = continuation?.provider === provider ? continuation.items : [
+    ...(text ? [{ role: "assistant", content: text }] : []),
+    { type: "function_call", call_id: call.id, name: call.name, arguments: JSON.stringify(call.input) },
+  ];
+  return [...items, { type: "function_call_output", call_id: call.id, output: JSON.stringify(message.value) }];
+}
+
+type OutputItem = {
+  [key: string]: Json;
+  type: string;
+  content?: { type: string; text?: string }[];
+};
+
+function completedTurn(output: OutputItem[]): ModelTurn {
+  const calls = output.filter(item => item.type === "function_call");
+  const text = output.filter(item => item.type === "message")
+    .flatMap(item => item.content ?? [])
+    .filter(part => part.type === "output_text" && typeof part.text === "string")
+    .map(part => part.text).join("");
+  if (calls.length > 1) throw new Error("Expected one function call.");
+  const item = calls[0];
+  if (item) {
+    const call = parseToolCall(item.call_id, item.name, item.arguments);
+    return { kind: "tool", call, ...(text && { text }), continuation: { provider, items: output } };
+  }
+  if (!text.trim()) throw new Error("ChatGPT returned no text.");
+  return { kind: "reply", text };
+}
 
 export class ChatGptResponsesProvider implements ModelProvider {
   constructor(private readonly model: string, private readonly accessToken: () => Promise<string>) {}
@@ -15,21 +54,23 @@ export class ChatGptResponsesProvider implements ModelProvider {
       body: JSON.stringify({
         model: this.model,
         instructions: context.instructions.join("\n"),
-        input: context.history.map(({ role, text }) => ({
-          role: role === "member" ? "user" : "assistant",
-          content: text,
-        })),
+        input: context.history.flatMap(inputItems),
+        ...(context.tools.length && {
+          tools: context.tools.map(tool => ({ type: "function", ...functionDefinition(tool) })),
+          parallel_tool_calls: false,
+          include: ["reasoning.encrypted_content"],
+        }),
         stream: true,
         store: false,
       }),
     });
     if (response.status === 401) throw new Error("ChatGPT rejected the saved authorization. Restart with the same config and --reauthorize.");
     if (!response.ok || !response.body) throw new Error(`ChatGPT request failed (HTTP ${response.status}).`);
-    return { kind: "reply", text: await readCompletedReply(response.body) };
+    return readCompletedTurn(response.body);
   }
 }
 
-export async function readCompletedReply(body: ReadableStream<Uint8Array>): Promise<string> {
+async function readCompletedTurn(body: ReadableStream<Uint8Array>): Promise<ModelTurn> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -45,14 +86,10 @@ export async function readCompletedReply(body: ReadableStream<Uint8Array>): Prom
         if (!data || data === "[DONE]") continue;
         const event = JSON.parse(data) as {
           type?: string;
-          response?: { output?: { type: string; content?: { type: string; text?: string }[] }[] };
+          response?: { output?: OutputItem[] };
         };
         if (event.type === "response.completed") {
-          const text = event.response?.output?.filter(item => item.type === "message")
-            .flatMap(item => item.content ?? []).filter(item => item.type === "output_text")
-            .map(item => item.text ?? "").join("");
-          if (!text?.trim()) throw new Error("ChatGPT returned no text.");
-          return text;
+          return completedTurn(event.response?.output ?? []);
         }
         if (event.type === "error" || event.type === "response.failed" || event.type === "response.incomplete") {
           throw new Error("ChatGPT did not complete the response.");

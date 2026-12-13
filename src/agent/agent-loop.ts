@@ -1,5 +1,5 @@
-import type { ContextBuilder, ToolObservation } from "./context-builder.js";
-import type { ModelProvider } from "./model-provider/index.js";
+import type { ContextBuilder } from "./context-builder.js";
+import type { ModelProvider, ToolObservation } from "./model-provider/index.js";
 import type { ToolGateway } from "./tool-gateway.js";
 import type { Checkpoints, Run, RunOutcome } from "./run-types.js";
 
@@ -23,7 +23,7 @@ export class AgentLoop {
       signal.throwIfAborted();
       const result = await this.tools.execute(run, turn.call, signal);
       if (result.kind === "waiting") return result;
-      observations.push({ callId: turn.call.id, value: result.value });
+      observations.push({ role: "tool", turn, value: result.value });
     }
     return { kind: "yield", checkpointRef: await this.checkpoints.save(run, observations, signal) };
   }

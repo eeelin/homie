@@ -61,3 +61,17 @@ Each new pull request revision cancels its superseded run. When the test
 runner produces a JUnit report, download it from the workflow's
 `e2e-junit` artifact. The report is retained for 14 days.
 See the [PostgreSQL requirements](postgres.md) for persistence implementation.
+
+## Tool calling protocol
+
+A provider returns either a reply or one tool request per model step. A
+completed observation pairs the original turn with its JSON result so the
+context builder and checkpoints retain the call ID, name and arguments
+together. Only the normalized call reaches the gateway. Treat provider
+continuations as private run state and exclude them from logs and user replies.
+
+The [call schema](../schema/agent/model-provider/protocol.ts) validates the
+envelope and requires object arguments. Use portable function names such as
+`records_query`. The gateway owns tool-specific validation and authorization.
+The mock recognizes `/tool clock {"zone":"UTC"}` only when the caller supplies
+a matching descriptor. The terminal chat currently supplies no tools.

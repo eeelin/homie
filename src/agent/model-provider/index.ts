@@ -3,7 +3,7 @@ import { mockProvider } from "./mock/index.js";
 import { createOpenAiProvider } from "./openai/index.js";
 import type { ModelProvider } from "./provider-types.js";
 
-export type { ModelContext, ModelProvider, ModelTurn, ToolCall, ToolDescriptor } from "./provider-types.js";
+export type { ModelContext, ModelMessage, ModelProvider, ModelTurn, ToolCall, ToolDescriptor, ToolObservation, ToolTurn } from "./provider-types.js";
 
 export async function createModelProvider(config: AgentConfig, reauthorize = false): Promise<ModelProvider> {
   if (reauthorize && config.auth.type !== "chatgpt-oauth") {
