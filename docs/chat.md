@@ -1,6 +1,6 @@
-# Terminal Chat Preview
+# Terminal Chat
 
-Use Node.js 24 and run `pnpm install --frozen-lockfile`. Start the preview without credentials:
+Use Node.js 24 and run `pnpm install --frozen-lockfile`. Start chatting without credentials:
 
 ```sh
 pnpm run chat
@@ -12,11 +12,11 @@ replies echo your input and show the conversation turn count. Use an ignored
 `pnpm run chat --config agent.local.json`.
 
 Type `/reset` to clear the conversation or `/exit` to quit. History lives in the
-current process. This preview covers text conversation through the Agent loop.
+current process. Text messages run through the Agent loop.
 
 The CLI starts the app's REST API on a temporary loopback port and uses a
 per-process bearer token. `POST /session/messages` accepts `{"text":"Hello"}`
-and returns a JSON reply. `DELETE /session/messages` clears the preview session
+and returns a JSON reply. `DELETE /session/messages` clears the chat session
 and returns HTTP 204. TypeBox defines the message, reply, and error shapes in
 `schema/agent/api/chat.ts`. The API closes when the CLI exits.
 
@@ -38,7 +38,7 @@ machine, sign in, and approve ChatGPT plan usage. Requests use the public
 Responses API. Manage access and plan usage in
 [ChatGPT settings](https://chatgpt.com/settings/usage).
 
-The preview saves its registration and OAuth credentials in the owner-only
+Homie saves its registration and OAuth credentials in the owner-only
 file `~/.config/homie/chatgpt-registration.json`. It reuses the authorization
 across restarts and refreshes expiring tokens automatically. If the grant
 expires or is revoked, Homie prompts for authorization again when refresh

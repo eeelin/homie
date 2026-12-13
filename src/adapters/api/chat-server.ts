@@ -1,9 +1,9 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { Value } from "@sinclair/typebox/value";
 import { ChatErrorSchema, ChatMessageSchema, ChatReplySchema } from "../../../schema/agent/api/chat.js";
-import type { composeChatPreview } from "../../app/composition.js";
+import type { composeChat } from "../../app/composition.js";
 
-export function createChatServer(chat: ReturnType<typeof composeChatPreview>, token: string) {
+export function createChatServer(chat: ReturnType<typeof composeChat>, token: string) {
   let busy = false;
   return createServer(async (request, response) => {
     const fail = (status: number, error: string) => sendJson(response, status, Value.Encode(ChatErrorSchema, { error }));

@@ -6,7 +6,7 @@ import { AgentLoop } from "../agent/agent-loop.js";
 import type { Checkpoints } from "../agent/run-types.js";
 import type { ToolGateway } from "../agent/tool-gateway.js";
 import { RunCoordinator, type RunQueue } from "../agent/run-coordinator.js";
-import { PreviewSession } from "./preview-session.js";
+import { ChatSession } from "./chat-session.js";
 import type { ChatMessage } from "../../schema/agent/api/chat.js";
 
 export interface ApplicationPorts {
@@ -30,8 +30,8 @@ function composeAgent(ports: Pick<ApplicationPorts, "context" | "model" | "tools
   return new AgentLoop(ports.context, ports.model, ports.tools, ports.checkpoints);
 }
 
-export function composeChatPreview(model: ModelProvider) {
-  const session = new PreviewSession();
+export function composeChat(model: ModelProvider) {
+  const session = new ChatSession();
   const agent = composeAgent({
     context: { build: async () => ({
       instructions: ["You are Homie, a helpful household assistant. Reply in the user's language."],
@@ -39,8 +39,8 @@ export function composeChatPreview(model: ModelProvider) {
       data: [],
     }) },
     model,
-    tools: { available: async () => [], execute: async () => { throw new Error("Tools are unavailable in this preview."); } },
-    checkpoints: { save: async () => { throw new Error("Checkpoints are unavailable in this preview."); } },
+    tools: { available: async () => [], execute: async () => { throw new Error("This chat session has no tools."); } },
+    checkpoints: { save: async () => { throw new Error("This chat session does not save checkpoints."); } },
   });
   return { send: (message: ChatMessage) => session.send(agent, message), reset: () => session.reset() };
 }

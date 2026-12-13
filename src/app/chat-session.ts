@@ -3,7 +3,7 @@ import type { ModelContext } from "../agent/model-provider/index.js";
 import type { AgentLoop } from "../agent/agent-loop.js";
 import type { ChatMessage, ChatReply } from "../../schema/agent/api/chat.js";
 
-export class PreviewSession {
+export class ChatSession {
   readonly history: ModelContext["history"][number][] = [];
   private readonly sessionId = randomUUID();
 
@@ -23,7 +23,7 @@ export class PreviewSession {
           payload: { kind: "message", text },
         },
       }, AbortSignal.timeout(timeout));
-      if (outcome.kind !== "reply") throw new Error("The preview expected a text reply.");
+      if (outcome.kind !== "reply") throw new Error("The chat session expected a text reply.");
       this.history.push({ role: "agent", text: outcome.text });
       return { text: outcome.text };
     } catch (error) {

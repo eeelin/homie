@@ -2,14 +2,14 @@ import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import { Value } from "@sinclair/typebox/value";
 import { ChatErrorSchema, ChatReplySchema, type ChatMessage } from "../../../schema/agent/api/chat.js";
-import { startChatPreview } from "../../app/chat-preview.js";
+import { startChat } from "../../app/chat.js";
 
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: {
     config: { type: "string", default: "agent.json" },
     reauthorize: { type: "boolean", default: false },
   } });
-  const api = await startChatPreview(values.config, values.reauthorize);
+  const api = await startChat(values.config, values.reauthorize);
   const terminal = createInterface({ input: process.stdin, output: process.stdout, terminal: Boolean(process.stdin.isTTY) });
   try {
     console.log(`Homie (${api.label}). Type /exit to quit or /reset to clear history.`);
