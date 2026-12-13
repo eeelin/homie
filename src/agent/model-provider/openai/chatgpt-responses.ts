@@ -1,4 +1,4 @@
-import type { ModelContext, ModelProvider, ModelTurn } from "./provider.js";
+import type { ModelContext, ModelProvider, ModelTurn } from "../provider.js";
 
 export class ChatGptResponsesProvider implements ModelProvider {
   constructor(private readonly model: string, private readonly accessToken: () => Promise<string>) {}
@@ -23,7 +23,7 @@ export class ChatGptResponsesProvider implements ModelProvider {
         store: false,
       }),
     });
-    if (response.status === 401) throw new Error("ChatGPT rejected the saved authorization. Restart with --chatgpt --reauthorize.");
+    if (response.status === 401) throw new Error("ChatGPT rejected the saved authorization. Restart with the same config and --reauthorize.");
     if (!response.ok || !response.body) throw new Error(`ChatGPT request failed (HTTP ${response.status}).`);
     return { kind: "reply", text: await readCompletedReply(response.body) };
   }

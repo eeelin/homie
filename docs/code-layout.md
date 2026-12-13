@@ -16,8 +16,10 @@ for their ownership and consistency rules.
 | `shared` | Generic JSON representation used by server modules. |
 
 Agent modules use descriptive filenames in a flat directory. The
-`agent/model-provider/` directory groups the model interface, protocol
-implementations, and provider-specific authentication.
+`agent/model-provider/` directory holds the model interface and factory.
+The `mock/` and `openai/` directories own their implementations and
+authentication. Agent configuration comes from `agent.json` or a JSON file
+selected with `--config`.
 
 Browser code will live under `apps/web/` when the first Web feature is added.
 Web and device clients call the authorized server API and use its published

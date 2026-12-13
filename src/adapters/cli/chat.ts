@@ -1,27 +1,29 @@
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { AgentLoop } from "../../agent/agent-loop.js";
-import type { ModelContext, ModelProvider } from "../../agent/model-provider/provider.js";
-import { ChatCompletionsProvider } from "../../agent/model-provider/chat-completions.js";
-import { signInWithChatGpt } from "../../agent/model-provider/chatgpt-auth.js";
-import { ChatGptResponsesProvider } from "../../agent/model-provider/chatgpt-responses.js";
+import { parseArgs } from "node:util";
+import { loadAgentConfig } from "../../agent/config.js";
+import type { ModelContext } from "../../agent/model-provider/provider.js";
+import { createModelProvider } from "../../agent/model-provider/create-provider.js";
 
 async function main(): Promise<void> {
-  const mock = process.argv.includes("--mock");
-  const chatgpt = process.argv.includes("--chatgpt");
-  if (mock && chatgpt) throw new Error("Choose either --mock or --chatgpt.");
-  const model = mock ? mockProvider : chatgpt ? await chatGptProvider() : configuredProvider();
+  const { values } = parseArgs({ options: {
+    config: { type: "string", default: "agent.json" },
+    reauthorize: { type: "boolean", default: false },
+  } });
+  const config = await loadAgentConfig(values.config);
+  const model = await createModelProvider(config, values.reauthorize);
   const sessionId = randomUUID();
   const history: ModelContext["history"][number][] = [];
   const loop = new AgentLoop(
     { build: async () => ({ instructions: ["You are Homie, a helpful household assistant. Reply in the user's language."], history, data: [] }) },
-    { next: (context, signal) => model.next(context, signal) },
+    model,
     { available: async () => [], execute: async () => { throw new Error("Tools are unavailable in this preview."); } },
     { save: async () => { throw new Error("Checkpoints are unavailable in this preview."); } },
   );
 
   const terminal = createInterface({ input: process.stdin, output: process.stdout, terminal: Boolean(process.stdin.isTTY) });
-  console.log(`Homie (${mock ? "mock" : chatgpt ? "ChatGPT plan" : "model"}). Type /exit to quit or /reset to clear history.`);
+  console.log(`Homie (${config.provider}/${config.model}). Type /exit to quit or /reset to clear history.`);
   try {
     terminal.setPrompt("You> ");
     if (process.stdin.isTTY) terminal.prompt();
@@ -60,28 +62,6 @@ async function main(): Promise<void> {
   } finally {
     terminal.close();
   }
-}
-
-const mockProvider: ModelProvider = {
-  async next({ history }) {
-    const count = history.filter(({ role }) => role === "member").length;
-    return { kind: "reply", text: `[mock, turn ${count}] ${history.at(-1)?.text ?? ""}` };
-  },
-};
-
-function configuredProvider(): ModelProvider {
-  const { HOMIE_MODEL_URL, HOMIE_MODEL, HOMIE_API_KEY } = process.env;
-  if (!HOMIE_MODEL_URL || !HOMIE_MODEL) {
-    throw new Error("Set HOMIE_MODEL_URL and HOMIE_MODEL, or run pnpm run chat --mock.");
-  }
-  return new ChatCompletionsProvider(HOMIE_MODEL_URL, HOMIE_MODEL, HOMIE_API_KEY);
-}
-
-async function chatGptProvider(): Promise<ModelProvider> {
-  const model = process.env.HOMIE_MODEL;
-  if (!model) throw new Error("Set HOMIE_MODEL to a model available on your ChatGPT plan.");
-  await signInWithChatGpt(process.argv.includes("--reauthorize"));
-  return new ChatGptResponsesProvider(model, () => signInWithChatGpt());
 }
 
 main().catch((error: unknown) => {
