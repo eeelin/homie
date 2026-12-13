@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { AgentLoop } from "../../agent/agent-loop.js";
-import type { ModelContext, ModelProvider } from "../../agent/model-provider.js";
-import { ChatCompletionsProvider } from "../model/chat-completions.js";
-import { signInWithChatGpt } from "../model/chatgpt-auth.js";
-import { ChatGptResponsesProvider } from "../model/chatgpt-responses.js";
+import type { ModelContext, ModelProvider } from "../../agent/model-provider/provider.js";
+import { ChatCompletionsProvider } from "../../agent/model-provider/chat-completions.js";
+import { signInWithChatGpt } from "../../agent/model-provider/chatgpt-auth.js";
+import { ChatGptResponsesProvider } from "../../agent/model-provider/chatgpt-responses.js";
 
 async function main(): Promise<void> {
   const mock = process.argv.includes("--mock");

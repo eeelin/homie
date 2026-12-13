@@ -1,7 +1,7 @@
 import { HouseholdQueries } from "../adapters/api/queries.js";
 import type { RecordLedger } from "../records/ledger.js";
 import type { ContextBuilder } from "../agent/context-builder.js";
-import type { ModelProvider } from "../agent/model-provider.js";
+import type { ModelProvider } from "../agent/model-provider/provider.js";
 import { AgentLoop } from "../agent/agent-loop.js";
 import type { Checkpoints } from "../agent/run-types.js";
 import type { ToolGateway } from "../agent/tool-gateway.js";

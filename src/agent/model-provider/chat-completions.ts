@@ -1,4 +1,4 @@
-import type { ModelContext, ModelProvider, ModelTurn } from "../../agent/model-provider.js";
+import type { ModelContext, ModelProvider, ModelTurn } from "./provider.js";
 
 export class ChatCompletionsProvider implements ModelProvider {
   constructor(

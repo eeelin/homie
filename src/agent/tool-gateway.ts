@@ -1,5 +1,5 @@
 import type { Json } from "../shared/json.js";
-import type { ToolCall, ToolDescriptor } from "./model-provider.js";
+import type { ToolCall, ToolDescriptor } from "./model-provider/provider.js";
 import type { Run } from "./run-types.js";
 
 export type ToolResult =

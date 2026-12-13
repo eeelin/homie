@@ -1,5 +1,5 @@
 import type { Json } from "../shared/json.js";
-import type { ModelContext } from "./model-provider.js";
+import type { ModelContext } from "./model-provider/provider.js";
 import type { Run } from "./run-types.js";
 
 export interface ToolObservation {

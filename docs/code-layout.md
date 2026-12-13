@@ -15,7 +15,9 @@ for their ownership and consistency rules.
 | `app` | Wiring of server components and their ports. |
 | `shared` | Generic JSON representation used by server modules. |
 
-Agent modules use descriptive filenames in a flat directory.
+Agent modules use descriptive filenames in a flat directory. The
+`agent/model-provider/` directory groups the model interface, protocol
+implementations, and provider-specific authentication.
 
 Browser code will live under `apps/web/` when the first Web feature is added.
 Web and device clients call the authorized server API and use its published

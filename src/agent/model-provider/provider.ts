@@ -1,4 +1,4 @@
-import type { Json } from "../shared/json.js";
+import type { Json } from "../../shared/json.js";
 
 export interface ToolDescriptor {
   name: string;
