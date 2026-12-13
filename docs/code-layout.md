@@ -43,7 +43,10 @@ through its scoped query interface.
 
 Use Node.js 24 and the pnpm version pinned in `package.json`. If Corepack
 is installed, run `corepack enable pnpm` to make the pinned version available.
-Run `pnpm install --frozen-lockfile` and `pnpm run typecheck` to check the
-scaffold locally. GitHub Actions runs the same checks on pull requests
-targeting `main` and on pushes to `main`.
+Run `pnpm install --frozen-lockfile`, `pnpm run typecheck`, and
+`pnpm run test:e2e` to verify the application locally. GitHub Actions runs
+the same checks on pull requests targeting `main` and on pushes to `main`.
+Each new pull request revision cancels its superseded run. When the test
+runner produces a JUnit report, download it from the workflow's
+`e2e-junit` artifact. The report is retained for 14 days.
 See the [PostgreSQL requirements](postgres.md) for persistence implementation.
