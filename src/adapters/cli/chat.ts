@@ -72,7 +72,7 @@ const mockProvider: ModelProvider = {
 function configuredProvider(): ModelProvider {
   const { HOMIE_MODEL_URL, HOMIE_MODEL, HOMIE_API_KEY } = process.env;
   if (!HOMIE_MODEL_URL || !HOMIE_MODEL) {
-    throw new Error("Set HOMIE_MODEL_URL and HOMIE_MODEL, or run npm run chat -- --mock.");
+    throw new Error("Set HOMIE_MODEL_URL and HOMIE_MODEL, or run pnpm run chat --mock.");
   }
   return new ChatCompletionsProvider(HOMIE_MODEL_URL, HOMIE_MODEL, HOMIE_API_KEY);
 }

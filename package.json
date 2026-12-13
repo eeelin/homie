@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --project tsconfig.json",
-    "chat": "npm run build && node dist/adapters/cli/chat.js",
+    "chat": "pnpm run build && node dist/adapters/cli/chat.js",
     "build": "tsc --project tsconfig.json --noEmit false --rootDir src --outDir dist"
   },
   "devDependencies": {
