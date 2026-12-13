@@ -4,6 +4,11 @@
 
 - Use English for all repository documentation and code, including comments, docstrings, identifiers, commit messages, and pull request titles and descriptions.
 
+## Imports
+
+- Use package import aliases across top-level modules in `src/` and across domains in `schema/`. Keep relative imports within the same module or domain.
+- Run `pnpm run check:imports` to verify this rule. Enable the repository pre-commit hook with `git config --local core.hooksPath .githooks`.
+
 ## Pull Requests and Review
 
 - Make all code changes on a feature branch and submit a pull request for the repository owner's review before merging into the default branch.

@@ -7,11 +7,14 @@
     "#access/*": "./dist/src/access/*",
     "#agent/*": "./dist/src/agent/*",
     "#app/*": "./dist/src/app/*",
+    "#cli/*": "./dist/src/cli/*",
     "#records/*": "./dist/src/records/*",
     "#schema/*": "./dist/schema/*",
-    "#shared/*": "./dist/src/shared/*"
+    "#shared/*": "./dist/src/shared/*",
+    "#tasks/*": "./dist/src/tasks/*"
   },
   "scripts": {
+    "check:imports": "node scripts/check-imports.mjs",
     "typecheck": "tsc --project tsconfig.json",
     "test:e2e": "pnpm run build && node --test \"test/e2e/*.test.mjs\"",
     "chat": "pnpm run build && node dist/src/cli/chat.js",

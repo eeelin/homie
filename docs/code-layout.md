@@ -34,6 +34,11 @@ cross-module references. For example, use `#agent/agent-loop.js` and
 TypeScript resolves the corresponding sources through `rootDir` and
 `outDir`. Keep the `.js` extension in import specifiers.
 
+Run `pnpm run check:imports` to check all TypeScript sources under `src/`
+and `schema/`. Enable the local pre-commit hook by running
+`git config --local core.hooksPath .githooks` after installing dependencies.
+The hook checks staged TypeScript files. CI checks the full tree.
+
 Browser code will live under `apps/web/` when the first Web feature is added.
 Web and device clients call the authorized server API and use its published
 request and response shapes. Server modules own authorization, model calls,
