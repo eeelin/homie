@@ -11,21 +11,34 @@ for their ownership and consistency rules.
 | `tasks` | Commitments, progress, and completion criteria. |
 | `agent` | Events, execution, scheduling, delivery, and delegation. |
 | `agent/memory.ts` | Attributed and scoped preferences and instructions used during agent execution. |
-| `adapters` | Chat integration and the API query surface for Web and devices. |
-| `app` | Wiring of server components and their ports. |
+| `app` | Server startup, composition, chat sessions, and household queries. |
+| `app/api` | REST routes, authentication, and request and response validation. |
+| `app/channels` | External chat channel integration contracts. |
+| `cli` | Terminal input and output over the REST API. |
 | `shared` | Generic JSON representation used by server modules. |
 
-Agent modules use descriptive filenames in a flat directory.
+Agent modules use descriptive filenames in a flat directory. The
+`agent/model-provider/index.ts` exports the model interface and factory.
+The `mock/` and `openai/` directories own their implementations and
+authentication. Agent configuration comes from `agent.json` or a JSON file
+selected with `--config`.
+
+Runtime schemas live in the top-level `schema/` directory, organized by
+domain. `schema/agent/config.ts` composes the provider schemas from
+`schema/agent/model-provider/`. TypeBox supplies both runtime validation and
+TypeScript types. The loader in `src/agent/config.ts` reads and validates JSON.
 
 Browser code will live under `apps/web/` when the first Web feature is added.
 Web and device clients call the authorized server API and use its published
 request and response shapes. Server modules own authorization, model calls,
 and persistence.
 
-Follow the [composition root](../src/app/composition.ts) into the
+The [app entry point](../src/app/index.ts) starts the API and wires its chat
+operations through the [composition root](../src/app/composition.ts). Follow
+the worker path into the
 [run coordinator](../src/agent/run-coordinator.ts) and
 [agent loop](../src/agent/agent-loop.ts). The
-[balance query](../src/adapters/api/queries.ts) calls Records directly
+[balance query](../src/app/household-queries.ts) calls Records directly
 through its scoped query interface.
 
 Use Node.js 24 and the pnpm version pinned in `package.json`. If Corepack

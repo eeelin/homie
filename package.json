@@ -4,9 +4,19 @@
   "packageManager": "pnpm@10.34.10",
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --project tsconfig.json"
+    "typecheck": "tsc --project tsconfig.json",
+    "test:e2e": "pnpm run build && node --test test/e2e/chat.test.mjs",
+    "chat": "pnpm run build && node dist/src/cli/chat.js",
+    "build": "tsc --project tsconfig.json --noEmit false --outDir dist"
   },
   "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/proper-lockfile": "^4.1.4",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@sinclair/typebox": "0.34.52",
+    "jose": "^6.3.1",
+    "proper-lockfile": "^4.1.2"
   }
 }

@@ -1,0 +1,5 @@
+{
+  "provider": "mock",
+  "model": "echo",
+  "auth": { "type": "none" }
+}
