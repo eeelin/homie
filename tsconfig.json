@@ -2,10 +2,11 @@
   "compilerOptions": {
     "target": "ES2022",
     "module": "NodeNext",
+    "rootDir": ".",
     "strict": true,
     "exactOptionalPropertyTypes": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "schema/**/*.ts"]
 }

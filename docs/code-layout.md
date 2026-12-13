@@ -21,6 +21,11 @@ The `mock/` and `openai/` directories own their implementations and
 authentication. Agent configuration comes from `agent.json` or a JSON file
 selected with `--config`.
 
+Runtime schemas live in the top-level `schema/` directory, organized by
+domain. `schema/agent/config.ts` composes the provider schemas from
+`schema/agent/model-provider/`. TypeBox supplies both runtime validation and
+TypeScript types. The loader in `src/agent/config.ts` reads and validates JSON.
+
 Browser code will live under `apps/web/` when the first Web feature is added.
 Web and device clients call the authorized server API and use its published
 request and response shapes. Server modules own authorization, model calls,

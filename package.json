@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --project tsconfig.json",
-    "chat": "pnpm run build && node dist/adapters/cli/chat.js",
-    "build": "tsc --project tsconfig.json --noEmit false --rootDir src --outDir dist"
+    "chat": "pnpm run build && node dist/src/adapters/cli/chat.js",
+    "build": "tsc --project tsconfig.json --noEmit false --outDir dist"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
@@ -14,6 +14,7 @@
     "typescript": "5.9.3"
   },
   "dependencies": {
+    "@sinclair/typebox": "0.34.52",
     "jose": "^6.3.1",
     "proper-lockfile": "^4.1.2"
   }
