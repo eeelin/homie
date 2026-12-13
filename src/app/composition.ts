@@ -1,4 +1,4 @@
-import { HouseholdQueries } from "../adapters/api/queries.js";
+import { HouseholdQueries } from "./household-queries.js";
 import type { RecordLedger } from "../records/ledger.js";
 import type { ContextBuilder } from "../agent/context-builder.js";
 import type { ModelProvider } from "../agent/model-provider/index.js";
@@ -6,8 +6,7 @@ import { AgentLoop } from "../agent/agent-loop.js";
 import type { Checkpoints } from "../agent/run-types.js";
 import type { ToolGateway } from "../agent/tool-gateway.js";
 import { RunCoordinator, type RunQueue } from "../agent/run-coordinator.js";
-import { ChatSession } from "./chat-session.js";
-import type { ChatMessage } from "../../schema/agent/api/chat.js";
+import { ChatSession, type ChatOperations } from "./chat-session.js";
 
 export interface ApplicationPorts {
   queue: RunQueue;
@@ -30,7 +29,7 @@ function composeAgent(ports: Pick<ApplicationPorts, "context" | "model" | "tools
   return new AgentLoop(ports.context, ports.model, ports.tools, ports.checkpoints);
 }
 
-export function composeChat(model: ModelProvider) {
+export function composeChat(model: ModelProvider): ChatOperations {
   const session = new ChatSession();
   const agent = composeAgent({
     context: { build: async () => ({
@@ -42,5 +41,5 @@ export function composeChat(model: ModelProvider) {
     tools: { available: async () => [], execute: async () => { throw new Error("This chat session has no tools."); } },
     checkpoints: { save: async () => { throw new Error("This chat session does not save checkpoints."); } },
   });
-  return { send: (message: ChatMessage) => session.send(agent, message), reset: () => session.reset() };
+  return { send: message => session.send(agent, message), reset: () => session.reset() };
 }
