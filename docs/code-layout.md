@@ -28,5 +28,9 @@ Follow the [composition root](../src/app/composition.ts) into the
 [balance query](../src/adapters/api/queries.ts) calls Records directly
 through its scoped query interface.
 
-Run `npm ci` and `npm run typecheck` to check the scaffold.
+Use Node.js 24 and the pnpm version pinned in `package.json`. If Corepack
+is installed, run `corepack enable pnpm` to make the pinned version available.
+Run `pnpm install --frozen-lockfile` and `pnpm run typecheck` to check the
+scaffold locally. GitHub Actions runs the same checks on pull requests
+targeting `main` and on pushes to `main`.
 See the [PostgreSQL requirements](postgres.md) for persistence implementation.
