@@ -16,7 +16,7 @@ for their ownership and consistency rules.
 | `shared` | Generic JSON representation used by server modules. |
 
 Agent modules use descriptive filenames in a flat directory. The
-`agent/model-provider/` directory holds the model interface and factory.
+`agent/model-provider/index.ts` exports the model interface and factory.
 The `mock/` and `openai/` directories own their implementations and
 authentication. Agent configuration comes from `agent.json` or a JSON file
 selected with `--config`.

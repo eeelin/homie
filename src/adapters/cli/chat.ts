@@ -3,8 +3,7 @@ import { createInterface } from "node:readline";
 import { AgentLoop } from "../../agent/agent-loop.js";
 import { parseArgs } from "node:util";
 import { loadAgentConfig } from "../../agent/config.js";
-import type { ModelContext } from "../../agent/model-provider/provider.js";
-import { createModelProvider } from "../../agent/model-provider/create-provider.js";
+import { createModelProvider, type ModelContext } from "../../agent/model-provider/index.js";
 
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: {

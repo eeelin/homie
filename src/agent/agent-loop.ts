@@ -1,5 +1,5 @@
 import type { ContextBuilder, ToolObservation } from "./context-builder.js";
-import type { ModelProvider } from "./model-provider/provider.js";
+import type { ModelProvider } from "./model-provider/index.js";
 import type { ToolGateway } from "./tool-gateway.js";
 import type { Checkpoints, Run, RunOutcome } from "./run-types.js";
 
