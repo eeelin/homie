@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --project tsconfig.json",
-    "test:e2e": "pnpm run build && node --test test/e2e/chat.test.mjs",
+    "test:e2e": "pnpm run build && node --test \"test/e2e/*.test.mjs\"",
     "chat": "pnpm run build && node dist/src/cli/chat.js",
     "build": "tsc --project tsconfig.json --noEmit false --outDir dist"
   },
