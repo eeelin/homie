@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { composeChat } from "#app/composition.js";
 import { AgentLoop } from "#agent/agent-loop.js";
 import { mockProvider } from "#agent/model-provider/mock/index.js";
 import { ChatCompletionsProvider } from "#agent/model-provider/openai/chat-completions.js";
@@ -132,4 +133,29 @@ test("Responses reconstructs a foreign turn without forwarding provider state", 
     { type: "function_call", call_id: call.id, ...fn },
     { type: "function_call_output", call_id: call.id, output: JSON.stringify(value) },
   ]);
+});
+
+test("chat returns the registered clock result to both OpenAI transports", async t => {
+  const utc = "2026-01-01T12:00:00.000Z";
+  const clock = { name: "get_current_time", arguments: "{}" };
+  const question = { text: "What day is it in UTC?" };
+  const answer = { text: "Thursday" };
+  const requests = intercept(t,
+    completion({ tool_calls: [{ ...chatCall, function: clock }] }, "tool_calls"),
+    completion({ content: answer.text }),
+    stream([{ ...responseCall, ...clock }]),
+    stream([{ type: "message", content: [{ type: "output_text", text: answer.text }] }]),
+  );
+  for (const provider of [chat, responses]) {
+    assert.deepEqual(await composeChat(provider, () => new Date(utc)).send(question), answer);
+  }
+  assert.equal(requests.length, 4);
+  assert.equal(requests[0].tools[0].function.name, clock.name);
+  assert.deepEqual(requests[1].messages.at(-1), {
+    role: "tool", tool_call_id: call.id, content: JSON.stringify({ utc }),
+  });
+  assert.equal(requests[2].tools[0].name, clock.name);
+  assert.deepEqual(requests[3].input.at(-1), {
+    type: "function_call_output", call_id: call.id, output: JSON.stringify({ utc }),
+  });
 });

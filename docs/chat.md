@@ -6,8 +6,8 @@ Use Node.js 24 and run `pnpm install --frozen-lockfile`. Start chatting without 
 pnpm run chat
 ```
 
-The default `agent.json` selects the mock provider and its `echo` model. Mock
-replies echo your input and show the conversation turn count. Use an ignored
+The default `agent.json` selects the mock provider. Its `echo` model
+normally echoes your input and shows the conversation turn count. Use an ignored
 `agent.local.json` for local settings and select it with
 `pnpm run chat --config agent.local.json`.
 
@@ -19,6 +19,22 @@ per-process bearer token. `POST /session/messages` accepts `{"text":"Hello"}`
 and returns a JSON reply. `DELETE /session/messages` clears the chat session
 and returns HTTP 204. TypeBox defines the message, reply, and error shapes in
 `schema/agent/api/chat.ts`. The API closes when the CLI exits.
+
+## Try the clock
+
+Ask `What day is it?` in the default chat. The mock recognizes this English
+question, requests `get_current_time`, then formats the returned UTC timestamp
+as a weekday in the host time zone. Type `/tool get_current_time {}` to see
+the UTC result directly. These are deterministic mock behaviors.
+
+With an OpenAI configuration, ask in your own language. The model receives
+the clock description and the host time zone and decides when to call it.
+Only the local private session has access to the read-only clock.
+
+Each message has a 30-second budget across up to four model calls. A final
+tool request without a reply ends the turn with an error before executing
+that tool. Only completed question and answer pairs enter session history.
+Tool observations stay with the current request.
 
 ## ChatGPT plan sign-in
 
