@@ -14,12 +14,24 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  typecheck:
-    name: Type check and end-to-end tests
+  verify:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    outputs:
-      report: ${{ steps.junit.outputs.artifact-id }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: TypeScript Check
+            script: typecheck
+          - name: Import Boundaries
+            script: check:imports
+          - name: Unit Tests
+            suite: unit
+          - name: Integration Tests
+            suite: integration
+          - name: E2E Tests
+            suite: e2e
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -31,30 +43,33 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
-      - name: Check TypeScript
-        run: pnpm run typecheck
-      - name: Check import boundaries
-        run: pnpm run check:imports
-      - name: Run end-to-end tests
+      - name: Run static check
+        if: matrix.script
+        run: pnpm run ${{ matrix.script }}
+      - name: Run tests
+        if: matrix.suite
+        env:
+          TEST_SUITE: ${{ matrix.suite }}
+          NODE_OPTIONS: >-
+            --test-reporter=spec --test-reporter=./scripts/junit.mjs
+            --test-reporter-destination=stdout --test-reporter-destination=test-results/${{ matrix.suite }}.xml
         run: |
-          pnpm run build
           mkdir -p test-results
-          node --test --test-reporter=spec --test-reporter=./scripts/junit.mjs --test-reporter-destination=stdout --test-reporter-destination=test-results/e2e.xml "test/e2e/*.test.mjs"
-      - name: Upload end-to-end report
-        id: junit
-        if: ${{ !cancelled() && hashFiles('test-results/e2e.xml') != '' }}
+          pnpm run test:${{ matrix.suite }}
+      - name: Upload test report
+        if: ${{ !cancelled() && matrix.suite && hashFiles('test-results/*.xml') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: e2e-junit
-          path: test-results/e2e.xml
+          name: junit-${{ matrix.suite }}
+          path: test-results/${{ matrix.suite }}.xml
           if-no-files-found: error
           retention-days: 14
 
   report:
     name: Publish test results
-    needs: typecheck
+    needs: verify
     if: >-
-      ${{ !cancelled() && needs.typecheck.outputs.report != '' &&
+      ${{ !cancelled() &&
           (github.event_name == 'push' ||
            (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')) }}
     runs-on: ubuntu-latest
@@ -67,12 +82,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          artifact-ids: ${{ needs.typecheck.outputs.report }}
+          pattern: junit-*
           merge-multiple: true
           path: test-results
       - uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
         with:
-          files: test-results/e2e.xml
-          check_name: E2E Test Results
+          files: test-results/*.xml
+          check_name: Test Results
           comment_mode: ${{ github.event_name == 'pull_request' && 'always' || 'off' }}
           action_fail_on_inconclusive: true

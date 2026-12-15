@@ -16,8 +16,10 @@ async function* withLocations(events) {
 }
 
 export default async function* report(events) {
+  const suite = { unit: "Unit", integration: "Integration", e2e: "E2E" }[process.env.TEST_SUITE];
+  if (!suite) throw new Error("Set TEST_SUITE to unit, integration or e2e.");
   for await (const xml of junit(withLocations(events))) {
-    yield xml.replace(/^<testsuites>/, '<testsuites><testsuite name="E2E">')
+    yield xml.replace(/^<testsuites>/, `<testsuites><testsuite name="${suite}">`)
       .replace(/^<\/testsuites>/, "</testsuite></testsuites>")
       .replace(/(<testcase [^>]*? file="[^"]+):(\d+)"/g, '$1" line="$2"');
   }

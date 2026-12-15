@@ -53,15 +53,29 @@ through its scoped query interface.
 
 Use Node.js 24 and the pnpm version pinned in `package.json`. If Corepack
 is installed, run `corepack enable pnpm` to make the pinned version available.
-Run `pnpm install --frozen-lockfile`, `pnpm run typecheck`, and
-`pnpm run test:e2e` to verify the application locally. GitHub Actions runs
-the same checks on pull requests targeting `main` and on pushes to `main`.
-Each new pull request revision cancels its superseded run. Open **E2E Test Results** in the PR checks for failure details.
+Run `pnpm install --frozen-lockfile`, `pnpm run typecheck`, `pnpm run check:imports`
+and `pnpm test` to verify the application locally.
+
+## Tests and CI
+
+Each command builds the TypeScript sources before running Node's test runner.
+Use the package aliases in tests to load compiled modules.
+
+| Suite | Location | Command |
+| --- | --- | --- |
+| Unit | Beside the module in `src/` or `schema/`, e.g. `src/agent/tool-gateway.test.mjs` | `pnpm run test:unit` |
+| Integration | `test/integration/` for collaborating modules, including worker and provider flows | `pnpm run test:integration` |
+| E2E | `test/e2e/` for user workflows such as terminal chat over REST | `pnpm run test:e2e` |
+
+GitHub Actions runs the two static checks and three suites independently on
+pull requests targeting `main` and pushes to `main`. Each new pull request
+revision cancels its superseded run. Open **Test Results** in the PR checks
+for the combined report and failure details. Each test job uploads a
+`junit-<suite>` artifact retained for 14 days.
 For same-repository pull requests, CI updates one summary comment. The
-publishing job reads only the uploaded report and runs without a checkout.
+publishing job reads only uploaded reports and runs without a checkout.
 Fork and Dependabot PRs skip publication because their tokens may be read-only.
-The raw `e2e-junit` artifact remains available for 14 days. If the build fails
-before tests run, inspect the CI log and check the revision on any earlier report.
+Check each job if a build fails before it produces a report.
 
 See the [PostgreSQL requirements](postgres.md) for persistence implementation.
 
