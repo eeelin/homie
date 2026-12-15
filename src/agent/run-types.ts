@@ -1,5 +1,5 @@
 import type { AgentEvent } from "./events.js";
-import type { ReplyTurn, ToolObservation } from "#schema/agent/protocol/index.js";
+import type { ReplyTurn, ToolObservation, ToolWaiting } from "#schema/agent/protocol/index.js";
 
 export interface Run {
   id: string;
@@ -11,7 +11,7 @@ export interface Run {
 
 export type RunOutcome =
   | ReplyTurn
-  | { kind: "waiting"; reference: string }
+  | ToolWaiting
   | { kind: "yield"; checkpointRef: string };
 
 export interface Checkpoints {

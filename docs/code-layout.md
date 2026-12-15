@@ -86,8 +86,22 @@ A compatible provider can reuse those functions with its own
 provider ID so private replay items stay with their issuer. A new API format
 needs its own conversion. Pass native object arguments directly to
 `parseToolTurn` and decode JSON strings only when the API requires it.
-Tool execution remains behind the agent's tool gateway.
-Use portable function names such as
-`records_query`. The gateway owns tool-specific validation and authorization.
-The mock recognizes `/tool clock {"zone":"UTC"}` only when the caller supplies
-a matching descriptor. The terminal chat currently supplies no tools.
+
+## Tool registration and execution
+
+Define TypeBox input and output schemas in `schema/agent/tools/` and handlers
+in `src/agent/tools/`. Use a portable name such as `get_current_time`. The
+[clock](../src/agent/tools/clock.ts) is a read-only example with an injectable
+UTC time source. Register definitions once in a [registry](../src/agent/tool-registry.ts)
+and pass it and a tool policy to application composition.
+
+The [gateway](../src/agent/tool-gateway.ts) exposes only descriptors permitted
+by the discovery policy. Execution rechecks visibility, validates arguments
+and asks the policy about that specific call. Both checks use the trusted
+household, actor and audience from the run. Domain services must still enforce
+resource permissions at the point of access. Only validated values enter the
+next model step. A waiting reference suspends the run.
+
+The worker test uses `/tool get_current_time {}` with the mock provider and a
+fixed clock. Terminal chat keeps an empty registry until it supports multiple
+model steps.
