@@ -1,4 +1,4 @@
-import type { Json } from "#shared/json.js";
+import type { Json } from "#schema/shared/json.js";
 import type { AccessScope } from "#access/scope.js";
 
 export interface RecordDefinition {

@@ -15,7 +15,6 @@ for their ownership and consistency rules.
 | `app/api` | REST routes, authentication, and request and response validation. |
 | `app/channels` | External chat channel integration contracts. |
 | `cli` | Terminal input and output over the REST API. |
-| `shared` | Generic JSON representation used by server modules. |
 
 Agent modules use descriptive filenames in a flat directory. The
 `agent/model-provider/index.ts` exports the model interface and factory.
@@ -57,7 +56,38 @@ is installed, run `corepack enable pnpm` to make the pinned version available.
 Run `pnpm install --frozen-lockfile`, `pnpm run typecheck`, and
 `pnpm run test:e2e` to verify the application locally. GitHub Actions runs
 the same checks on pull requests targeting `main` and on pushes to `main`.
-Each new pull request revision cancels its superseded run. When the test
-runner produces a JUnit report, download it from the workflow's
-`e2e-junit` artifact. The report is retained for 14 days.
+Each new pull request revision cancels its superseded run. Open **E2E Test Results** in the PR checks for failure details.
+For same-repository pull requests, CI updates one summary comment. The
+publishing job reads only the uploaded report and runs without a checkout.
+Fork and Dependabot PRs skip publication because their tokens may be read-only.
+The raw `e2e-junit` artifact remains available for 14 days. If the build fails
+before tests run, inspect the CI log and check the revision on any earlier report.
+
 See the [PostgreSQL requirements](postgres.md) for persistence implementation.
+
+## Tool calling protocol
+
+A provider returns either a reply or one tool request per model step. A
+completed observation pairs the original turn with its JSON result so the
+context builder and checkpoints retain the call ID, name and arguments
+together. Only the normalized call reaches the gateway. Treat provider
+continuations as private run state and exclude them from logs and user replies.
+
+The [protocol schemas](../schema/agent/protocol/) define
+tools, turns, messages and context. They share a [JSON value schema](../schema/shared/json.ts).
+Import the schemas and their derived types from `#schema/agent/protocol/index.js`.
+The provider interface in `src/` describes how to request the next turn.
+Providers own authentication, endpoints and streaming. The functions in
+`src/agent/model-provider/codecs/` convert between the agent protocol and each
+API format. Group codecs by provider and API version under
+`codecs/<provider>/<version>/`. The OpenAI v1 entry point exports
+`chat-completions.ts` and `responses.ts`. Both use the local `tools.ts`.
+A compatible provider can reuse those functions with its own
+provider ID so private replay items stay with their issuer. A new API format
+needs its own conversion. Pass native object arguments directly to
+`parseToolTurn` and decode JSON strings only when the API requires it.
+Tool execution remains behind the agent's tool gateway.
+Use portable function names such as
+`records_query`. The gateway owns tool-specific validation and authorization.
+The mock recognizes `/tool clock {"zone":"UTC"}` only when the caller supplies
+a matching descriptor. The terminal chat currently supplies no tools.

@@ -1,4 +1,9 @@
-import type { ModelContext, ModelProvider, ModelTurn } from "../provider-types.js";
+import type { Json } from "#schema/shared/json.js";
+import type { ModelContext, ModelTurn } from "#schema/agent/protocol/index.js";
+import type { ModelProvider } from "../provider-types.js";
+import { encodeResponsesRequest, decodeResponsesTurn } from "../codecs/openai/v1/index.js";
+
+const provider = "openai-responses";
 
 export class ChatGptResponsesProvider implements ModelProvider {
   constructor(private readonly model: string, private readonly accessToken: () => Promise<string>) {}
@@ -12,24 +17,15 @@ export class ChatGptResponsesProvider implements ModelProvider {
         Authorization: `Bearer ${await this.accessToken()}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        model: this.model,
-        instructions: context.instructions.join("\n"),
-        input: context.history.map(({ role, text }) => ({
-          role: role === "member" ? "user" : "assistant",
-          content: text,
-        })),
-        stream: true,
-        store: false,
-      }),
+      body: JSON.stringify(encodeResponsesRequest(provider, this.model, context)),
     });
     if (response.status === 401) throw new Error("ChatGPT rejected the saved authorization. Restart with the same config and --reauthorize.");
     if (!response.ok || !response.body) throw new Error(`ChatGPT request failed (HTTP ${response.status}).`);
-    return { kind: "reply", text: await readCompletedReply(response.body) };
+    return readCompletedTurn(response.body);
   }
 }
 
-export async function readCompletedReply(body: ReadableStream<Uint8Array>): Promise<string> {
+async function readCompletedTurn(body: ReadableStream<Uint8Array>): Promise<ModelTurn> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -45,14 +41,10 @@ export async function readCompletedReply(body: ReadableStream<Uint8Array>): Prom
         if (!data || data === "[DONE]") continue;
         const event = JSON.parse(data) as {
           type?: string;
-          response?: { output?: { type: string; content?: { type: string; text?: string }[] }[] };
+          response?: { output?: Json[] };
         };
         if (event.type === "response.completed") {
-          const text = event.response?.output?.filter(item => item.type === "message")
-            .flatMap(item => item.content ?? []).filter(item => item.type === "output_text")
-            .map(item => item.text ?? "").join("");
-          if (!text?.trim()) throw new Error("ChatGPT returned no text.");
-          return text;
+          return decodeResponsesTurn(provider, event.response?.output ?? []);
         }
         if (event.type === "error" || event.type === "response.failed" || event.type === "response.incomplete") {
           throw new Error("ChatGPT did not complete the response.");

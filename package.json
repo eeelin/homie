@@ -10,7 +10,6 @@
     "#cli/*": "./dist/src/cli/*",
     "#records/*": "./dist/src/records/*",
     "#schema/*": "./dist/schema/*",
-    "#shared/*": "./dist/src/shared/*",
     "#tasks/*": "./dist/src/tasks/*"
   },
   "scripts": {

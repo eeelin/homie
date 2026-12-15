@@ -1,4 +1,6 @@
-import type { ModelContext, ModelProvider, ModelTurn } from "../provider-types.js";
+import type { ModelContext, ModelTurn } from "#schema/agent/protocol/index.js";
+import type { ModelProvider } from "../provider-types.js";
+import { encodeChatRequest, decodeChatTurn } from "../codecs/openai/v1/index.js";
 
 export class ChatCompletionsProvider implements ModelProvider {
   constructor(
@@ -16,21 +18,9 @@ export class ChatCompletionsProvider implements ModelProvider {
         "Content-Type": "application/json",
         ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
       },
-      body: JSON.stringify({
-        model: this.model,
-        messages: [
-          ...context.instructions.map(content => ({ role: "system", content })),
-          ...context.history.map(({ role, text }) => ({
-            role: role === "member" ? "user" : "assistant",
-            content: text,
-          })),
-        ],
-      }),
+      body: JSON.stringify(encodeChatRequest(this.model, context)),
     });
     if (!response.ok) throw new Error(`Model request failed (HTTP ${response.status}).`);
-    const result = await response.json() as { choices?: { message?: { content?: unknown } }[] } | null;
-    const text = result?.choices?.[0]?.message?.content;
-    if (typeof text !== "string" || !text.trim()) throw new Error("The model returned no text.");
-    return { kind: "reply", text };
+    return decodeChatTurn(await response.json());
   }
 }
