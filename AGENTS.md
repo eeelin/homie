@@ -4,6 +4,12 @@
 
 - Use English for all repository documentation and code, including comments, docstrings, identifiers, commit messages, and pull request titles and descriptions.
 
+## Schema First
+
+- Define shared data protocols, API payloads, configuration, persisted data and tool inputs and outputs with TypeBox under `schema/`, grouped by domain.
+- Derive TypeScript types with `Static<typeof Schema>`. Keep behavioral interfaces and implementation-local types in `src/`.
+- Validate data at trust boundaries, including model outputs, incoming API requests and deserialized records. Reuse the validated types internally.
+
 ## Imports
 
 - Use package import aliases across top-level modules in `src/` and across domains in `schema/`. Keep relative imports within the same module or domain.

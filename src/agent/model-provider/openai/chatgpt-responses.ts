@@ -1,6 +1,7 @@
-import type { ModelContext, ModelMessage, ModelProvider, ModelTurn } from "../provider-types.js";
-import type { Json } from "#shared/json.js";
-import { parseToolCall } from "../tool-call.js";
+import type { ModelContext, ModelMessage, ModelTurn } from "#schema/agent/model-provider/protocol.js";
+import type { ModelProvider } from "../provider-types.js";
+import type { Json } from "#schema/shared/json.js";
+import { parseReply, parseToolTurn } from "../parse-turn.js";
 import { functionDefinition } from "./tools.js";
 
 const provider = "openai-responses";
@@ -32,11 +33,12 @@ function completedTurn(output: OutputItem[]): ModelTurn {
   if (calls.length > 1) throw new Error("Expected one function call.");
   const item = calls[0];
   if (item) {
-    const call = parseToolCall(item.call_id, item.name, item.arguments);
-    return { kind: "tool", call, ...(text && { text }), continuation: { provider, items: output } };
+    return parseToolTurn(item.call_id, item.name, item.arguments, {
+      ...(text && { text }),
+      continuation: { provider, items: output },
+    });
   }
-  if (!text.trim()) throw new Error("ChatGPT returned no text.");
-  return { kind: "reply", text };
+  return parseReply(text);
 }
 
 export class ChatGptResponsesProvider implements ModelProvider {

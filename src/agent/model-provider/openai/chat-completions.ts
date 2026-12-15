@@ -1,5 +1,6 @@
-import type { ModelContext, ModelMessage, ModelProvider, ModelTurn } from "../provider-types.js";
-import { parseToolCall } from "../tool-call.js";
+import type { ModelContext, ModelMessage, ModelTurn } from "#schema/agent/model-provider/protocol.js";
+import type { ModelProvider } from "../provider-types.js";
+import { parseReply, parseToolTurn } from "../parse-turn.js";
 import { functionDefinition } from "./tools.js";
 
 function messages(message: ModelMessage): object[] {
@@ -67,10 +68,8 @@ export class ChatCompletionsProvider implements ModelProvider {
         throw new Error("Expected one function call.");
       }
       const { id, function: fn } = calls[0];
-      const call = parseToolCall(id, fn?.name, fn?.arguments);
-      return { kind: "tool", call, ...(typeof text === "string" && { text }) };
+      return parseToolTurn(id, fn?.name, fn?.arguments, typeof text === "string" ? { text } : {});
     }
-    if (typeof text !== "string" || !text.trim()) throw new Error("The model returned no text.");
-    return { kind: "reply", text };
+    return parseReply(text);
   }
 }

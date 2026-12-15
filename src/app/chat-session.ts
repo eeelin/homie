@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { ModelContext } from "#agent/model-provider/index.js";
+import type { ModelMessage } from "#schema/agent/model-provider/protocol.js";
 import type { AgentLoop } from "#agent/agent-loop.js";
 import type { ChatMessage, ChatReply } from "#schema/agent/api/chat.js";
 
@@ -9,7 +9,7 @@ export interface ChatOperations {
 }
 
 export class ChatSession {
-  readonly history: ModelContext["history"][number][] = [];
+  readonly history: ModelMessage[] = [];
   private readonly sessionId = randomUUID();
 
   async send(loop: AgentLoop, { text }: ChatMessage): Promise<ChatReply> {

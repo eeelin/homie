@@ -15,7 +15,6 @@ for their ownership and consistency rules.
 | `app/api` | REST routes, authentication, and request and response validation. |
 | `app/channels` | External chat channel integration contracts. |
 | `cli` | Terminal input and output over the REST API. |
-| `shared` | Generic JSON representation used by server modules. |
 
 Agent modules use descriptive filenames in a flat directory. The
 `agent/model-provider/index.ts` exports the model interface and factory.
@@ -74,8 +73,12 @@ context builder and checkpoints retain the call ID, name and arguments
 together. Only the normalized call reaches the gateway. Treat provider
 continuations as private run state and exclude them from logs and user replies.
 
-The [call schema](../schema/agent/model-provider/protocol.ts) validates the
-envelope and requires object arguments. Use portable function names such as
+The [protocol schemas](../schema/agent/model-provider/protocol/) define
+tools, turns, messages and context. They share a [JSON value schema](../schema/shared/json.ts).
+Import the schemas and their derived types from `#schema/agent/model-provider/protocol.js`.
+The provider interface in `src/` describes how to request the next turn.
+Adapters validate normalized replies and tool turns before returning them.
+Use portable function names such as
 `records_query`. The gateway owns tool-specific validation and authorization.
 The mock recognizes `/tool clock {"zone":"UTC"}` only when the caller supplies
 a matching descriptor. The terminal chat currently supplies no tools.
