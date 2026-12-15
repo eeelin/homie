@@ -1,5 +1,5 @@
 import type { AgentEvent } from "./events.js";
-import type { ReplyTurn, ToolObservation } from "#schema/agent/model-provider/protocol.js";
+import type { ReplyTurn, ToolObservation } from "#schema/agent/protocol/index.js";
 
 export interface Run {
   id: string;

@@ -1,5 +1,5 @@
 import { Value } from "@sinclair/typebox/value";
-import { ReplyTurnSchema, ToolTurnSchema, type ReplyTurn, type ToolTurn } from "#schema/agent/model-provider/protocol.js";
+import { ReplyTurnSchema, ToolTurnSchema, type ReplyTurn, type ToolTurn } from "#schema/agent/protocol/index.js";
 
 export function parseReply(text: unknown): ReplyTurn {
   const turn = { kind: "reply", text };
@@ -10,17 +10,19 @@ export function parseReply(text: unknown): ReplyTurn {
 export function parseToolTurn(
   id: unknown,
   name: unknown,
-  args: unknown,
+  input: unknown,
   options: Pick<ToolTurn, "text" | "continuation"> = {},
 ): ToolTurn {
-  if (typeof args !== "string") throw new Error("Missing tool arguments.");
-  let input: unknown;
-  try {
-    input = JSON.parse(args);
-  } catch {
-    throw new Error("Invalid JSON in tool arguments.");
-  }
   const turn = { kind: "tool", call: { id, name, input }, ...options };
   if (!Value.Check(ToolTurnSchema, turn)) throw new Error("Invalid tool call.");
   return turn;
+}
+
+export function parseJsonArguments(args: unknown): unknown {
+  if (typeof args !== "string") throw new Error("Missing tool arguments.");
+  try {
+    return JSON.parse(args);
+  } catch {
+    throw new Error("Invalid JSON in tool arguments.");
+  }
 }

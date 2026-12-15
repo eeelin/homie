@@ -73,11 +73,17 @@ context builder and checkpoints retain the call ID, name and arguments
 together. Only the normalized call reaches the gateway. Treat provider
 continuations as private run state and exclude them from logs and user replies.
 
-The [protocol schemas](../schema/agent/model-provider/protocol/) define
+The [protocol schemas](../schema/agent/protocol/) define
 tools, turns, messages and context. They share a [JSON value schema](../schema/shared/json.ts).
-Import the schemas and their derived types from `#schema/agent/model-provider/protocol.js`.
+Import the schemas and their derived types from `#schema/agent/protocol/index.js`.
 The provider interface in `src/` describes how to request the next turn.
-Adapters validate normalized replies and tool turns before returning them.
+Providers own authentication, endpoints and streaming. The functions in
+`src/agent/model-provider/codecs/` convert between the agent protocol and each
+API format. A compatible provider can reuse those functions with its own
+provider ID so private replay items stay with their issuer. A new API format
+needs its own conversion. Pass native object arguments directly to
+`parseToolTurn` and decode JSON strings only when the API requires it.
+Tool execution remains behind the agent's tool gateway.
 Use portable function names such as
 `records_query`. The gateway owns tool-specific validation and authorization.
 The mock recognizes `/tool clock {"zone":"UTC"}` only when the caller supplies

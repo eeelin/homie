@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { Value } from "@sinclair/typebox/value";
 import {
   ModelContextSchema, ModelMessageSchema, ModelTurnSchema, ToolDescriptorSchema,
-} from "#schema/agent/model-provider/protocol.js";
+} from "#schema/agent/protocol/index.js";
 
 const tool = {
   name: "clock", description: "Read the time.",

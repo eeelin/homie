@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { ModelMessage } from "#schema/agent/model-provider/protocol.js";
+import type { ModelMessage } from "#schema/agent/protocol/index.js";
 import type { AgentLoop } from "#agent/agent-loop.js";
 import type { ChatMessage, ChatReply } from "#schema/agent/api/chat.js";
 

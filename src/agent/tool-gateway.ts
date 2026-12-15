@@ -1,5 +1,5 @@
 import type { Json } from "#schema/shared/json.js";
-import type { ToolCall, ToolDescriptor } from "#schema/agent/model-provider/protocol.js";
+import type { ToolCall, ToolDescriptor } from "#schema/agent/protocol/index.js";
 import type { Run } from "./run-types.js";
 
 export type ToolResult =

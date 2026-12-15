@@ -1,4 +1,4 @@
-import type { ModelContext, ToolObservation } from "#schema/agent/model-provider/protocol.js";
+import type { ModelContext, ToolObservation } from "#schema/agent/protocol/index.js";
 import type { Run } from "./run-types.js";
 
 export interface ContextBuilder {

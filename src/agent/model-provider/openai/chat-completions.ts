@@ -1,32 +1,6 @@
-import type { ModelContext, ModelMessage, ModelTurn } from "#schema/agent/model-provider/protocol.js";
+import type { ModelContext, ModelTurn } from "#schema/agent/protocol/index.js";
 import type { ModelProvider } from "../provider-types.js";
-import { parseReply, parseToolTurn } from "../parse-turn.js";
-import { functionDefinition } from "./tools.js";
-
-function messages(message: ModelMessage): object[] {
-  if (message.role !== "tool") {
-    return [{ role: message.role === "member" ? "user" : "assistant", content: message.text }];
-  }
-  const { call, text } = message.turn;
-  return [
-    {
-      role: "assistant", content: text ?? null,
-      tool_calls: [{
-        id: call.id, type: "function",
-        function: { name: call.name, arguments: JSON.stringify(call.input) },
-      }],
-    },
-    { role: "tool", tool_call_id: call.id, content: JSON.stringify(message.value) },
-  ];
-}
-
-interface Completion {
-  finish_reason?: string;
-  message?: {
-    content?: unknown;
-    tool_calls?: { id?: unknown; type?: unknown; function?: { name?: unknown; arguments?: unknown } }[];
-  };
-}
+import { encodeChatRequest, decodeChatTurn } from "../codecs/openai-chat.js";
 
 export class ChatCompletionsProvider implements ModelProvider {
   constructor(
@@ -44,32 +18,9 @@ export class ChatCompletionsProvider implements ModelProvider {
         "Content-Type": "application/json",
         ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
       },
-      body: JSON.stringify({
-        model: this.model,
-        messages: [
-          ...context.instructions.map(content => ({ role: "system", content })),
-          ...context.history.flatMap(messages),
-        ],
-        ...(context.tools.length && {
-          tools: context.tools.map(tool => ({ type: "function", function: functionDefinition(tool) })),
-          parallel_tool_calls: false,
-        }),
-      }),
+      body: JSON.stringify(encodeChatRequest(this.model, context)),
     });
     if (!response.ok) throw new Error(`Model request failed (HTTP ${response.status}).`);
-    const result = await response.json() as { choices?: Completion[] } | null;
-    const choice = result?.choices?.[0];
-    const text = choice?.message?.content;
-    const calls = choice?.message?.tool_calls;
-    if (calls != null && !Array.isArray(calls)) throw new Error("Invalid tool calls.");
-    if (calls?.length || choice?.finish_reason === "tool_calls") {
-      if (choice?.finish_reason && choice.finish_reason !== "tool_calls") throw new Error("Incomplete tool call.");
-      if (calls?.length !== 1 || calls[0]?.type !== "function") {
-        throw new Error("Expected one function call.");
-      }
-      const { id, function: fn } = calls[0];
-      return parseToolTurn(id, fn?.name, fn?.arguments, typeof text === "string" ? { text } : {});
-    }
-    return parseReply(text);
+    return decodeChatTurn(await response.json());
   }
 }
