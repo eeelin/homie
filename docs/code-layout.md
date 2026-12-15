@@ -53,15 +53,29 @@ through its scoped query interface.
 
 Use Node.js 24 and the pnpm version pinned in `package.json`. If Corepack
 is installed, run `corepack enable pnpm` to make the pinned version available.
-Run `pnpm install --frozen-lockfile`, `pnpm run typecheck`, and
-`pnpm run test:e2e` to verify the application locally. GitHub Actions runs
-the same checks on pull requests targeting `main` and on pushes to `main`.
-Each new pull request revision cancels its superseded run. Open **E2E Test Results** in the PR checks for failure details.
+Run `pnpm install --frozen-lockfile`, `pnpm run typecheck`, `pnpm run check:imports`
+and `pnpm test` to verify the application locally.
+
+## Tests and CI
+
+Each command builds the TypeScript sources before running Node's test runner.
+Use the package aliases in tests to load compiled modules.
+
+| Suite | Location | Command |
+| --- | --- | --- |
+| Unit | Beside the module in `src/` or `schema/`, e.g. `src/agent/tool-gateway.test.mjs` | `pnpm run test:unit` |
+| Integration | `test/integration/` for collaborating modules, including worker and provider flows | `pnpm run test:integration` |
+| E2E | `test/e2e/` for user workflows such as terminal chat over REST | `pnpm run test:e2e` |
+
+GitHub Actions runs the two static checks and three suites independently on
+pull requests targeting `main` and pushes to `main`. Each new pull request
+revision cancels its superseded run. Open **Test Results** in the PR checks
+for the combined report and failure details. Each test job uploads a
+`junit-<suite>` artifact retained for 14 days.
 For same-repository pull requests, CI updates one summary comment. The
-publishing job reads only the uploaded report and runs without a checkout.
+publishing job reads only uploaded reports and runs without a checkout.
 Fork and Dependabot PRs skip publication because their tokens may be read-only.
-The raw `e2e-junit` artifact remains available for 14 days. If the build fails
-before tests run, inspect the CI log and check the revision on any earlier report.
+Check each job if a build fails before it produces a report.
 
 See the [PostgreSQL requirements](postgres.md) for persistence implementation.
 
@@ -86,8 +100,22 @@ A compatible provider can reuse those functions with its own
 provider ID so private replay items stay with their issuer. A new API format
 needs its own conversion. Pass native object arguments directly to
 `parseToolTurn` and decode JSON strings only when the API requires it.
-Tool execution remains behind the agent's tool gateway.
-Use portable function names such as
-`records_query`. The gateway owns tool-specific validation and authorization.
-The mock recognizes `/tool clock {"zone":"UTC"}` only when the caller supplies
-a matching descriptor. The terminal chat currently supplies no tools.
+
+## Tool registration and execution
+
+Define TypeBox input and output schemas in `schema/agent/tools/` and handlers
+in `src/agent/tools/`. Use a portable name such as `get_current_time`. The
+[clock](../src/agent/tools/clock.ts) is a read-only example with an injectable
+UTC time source. Register definitions once in a [registry](../src/agent/tool-registry.ts)
+and pass it and a tool policy to application composition.
+
+The [gateway](../src/agent/tool-gateway.ts) exposes only descriptors permitted
+by the discovery policy. Execution rechecks visibility, validates arguments
+and asks the policy about that specific call. Both checks use the trusted
+household, actor and audience from the run. Domain services must still enforce
+resource permissions at the point of access. Only validated values enter the
+next model step. A waiting reference suspends the run.
+
+The worker test uses `/tool get_current_time {}` with the mock provider and a
+fixed clock. Terminal chat keeps an empty registry until it supports multiple
+model steps.

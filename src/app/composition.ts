@@ -4,7 +4,8 @@ import type { ContextBuilder } from "#agent/context-builder.js";
 import type { ModelProvider } from "#agent/model-provider/index.js";
 import { AgentLoop } from "#agent/agent-loop.js";
 import type { Checkpoints } from "#agent/run-types.js";
-import type { ToolGateway } from "#agent/tool-gateway.js";
+import { createToolGateway, type ToolPolicy } from "#agent/tool-gateway.js";
+import { ToolRegistry } from "#agent/tool-registry.js";
 import { RunCoordinator, type RunQueue } from "#agent/run-coordinator.js";
 import { ChatSession, type ChatOperations } from "./chat-session.js";
 
@@ -12,7 +13,8 @@ export interface ApplicationPorts {
   queue: RunQueue;
   context: ContextBuilder;
   model: ModelProvider;
-  tools: ToolGateway;
+  toolRegistry: ToolRegistry;
+  toolPolicy: ToolPolicy;
   checkpoints: Checkpoints;
   ledger: RecordLedger;
 }
@@ -25,8 +27,9 @@ export function composeApplication(ports: ApplicationPorts) {
   };
 }
 
-function composeAgent(ports: Pick<ApplicationPorts, "context" | "model" | "tools" | "checkpoints">): AgentLoop {
-  return new AgentLoop(ports.context, ports.model, ports.tools, ports.checkpoints);
+function composeAgent(ports: Omit<ApplicationPorts, "queue" | "ledger">): AgentLoop {
+  const gateway = createToolGateway(ports.toolRegistry, ports.toolPolicy);
+  return new AgentLoop(ports.context, ports.model, gateway, ports.checkpoints);
 }
 
 export function composeChat(model: ModelProvider): ChatOperations {
@@ -38,7 +41,11 @@ export function composeChat(model: ModelProvider): ChatOperations {
       data: [],
     }) },
     model,
-    tools: { available: async () => [], execute: async () => { throw new Error("This chat session has no tools."); } },
+    toolRegistry: new ToolRegistry(),
+    toolPolicy: {
+      canDiscover: async () => false,
+      canExecute: async () => false,
+    },
     checkpoints: { save: async () => { throw new Error("This chat session does not save checkpoints."); } },
   });
   return { send: message => session.send(agent, message), reset: () => session.reset() };

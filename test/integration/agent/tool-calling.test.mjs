@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decodeResponsesTurn, encodeResponsesRequest } from "#agent/model-provider/codecs/openai/v1/index.js";
-import { parseToolTurn } from "#agent/model-provider/parse-turn.js";
 import { AgentLoop } from "#agent/agent-loop.js";
 import { mockProvider } from "#agent/model-provider/mock/index.js";
 import { ChatCompletionsProvider } from "#agent/model-provider/openai/chat-completions.js";
@@ -133,23 +131,5 @@ test("Responses reconstructs a foreign turn without forwarding provider state", 
   assert.deepEqual(requests[0].input, [
     { type: "function_call", call_id: call.id, ...fn },
     { type: "function_call_output", call_id: call.id, output: JSON.stringify(value) },
-  ]);
-});
-
-test("native object arguments and JSON arguments produce the same tool call", () => {
-  const native = parseToolTurn(call.id, call.name, input);
-  const decoded = decodeResponsesTurn("first", [responseCall]);
-  assert.deepEqual(decoded.call, native.call);
-  assert.throws(() => parseToolTurn(call.id, call.name, JSON.stringify(input)), /Invalid tool call/);
-});
-
-test("providers sharing the Responses format keep private replay items isolated", () => {
-  const output = [{ type: "reasoning", encrypted_content: "synthetic" }, responseCall];
-  const turn = decodeResponsesTurn("first", output);
-  const replay = { ...context, history: [{ role: "tool", turn, value }] };
-  const result = { type: "function_call_output", call_id: call.id, output: JSON.stringify(value) };
-  assert.deepEqual(encodeResponsesRequest("first", "test", replay).input, [...output, result]);
-  assert.deepEqual(encodeResponsesRequest("second", "test", replay).input, [
-    { type: "function_call", call_id: call.id, ...fn }, result,
   ]);
 });

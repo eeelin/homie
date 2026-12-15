@@ -15,6 +15,13 @@
 - Use package import aliases across top-level modules in `src/` and across domains in `schema/`. Keep relative imports within the same module or domain.
 - Run `pnpm run check:imports` to verify this rule. Enable the repository pre-commit hook with `git config --local core.hooksPath .githooks`.
 
+## Testing
+
+- Place unit tests next to the implementation in `src/` or `schema/` using `<module>.test.mjs`. Focus each test on one module.
+- Place tests of collaborating modules under `test/integration/`. Use deterministic substitutes for external services.
+- Reserve `test/e2e/` for complete user workflows through public entry points such as the CLI or HTTP API.
+- Run a suite with `pnpm run test:unit`, `pnpm run test:integration` or `pnpm run test:e2e`. Run all suites with `pnpm test`.
+
 ## Pull Requests and Review
 
 - Make all code changes on a feature branch and submit a pull request for the repository owner's review before merging into the default branch.
