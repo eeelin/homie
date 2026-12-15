@@ -57,9 +57,13 @@ is installed, run `corepack enable pnpm` to make the pinned version available.
 Run `pnpm install --frozen-lockfile`, `pnpm run typecheck`, and
 `pnpm run test:e2e` to verify the application locally. GitHub Actions runs
 the same checks on pull requests targeting `main` and on pushes to `main`.
-Each new pull request revision cancels its superseded run. When the test
-runner produces a JUnit report, download it from the workflow's
-`e2e-junit` artifact. The report is retained for 14 days.
+Each new pull request revision cancels its superseded run. Open **E2E Test Results** in the PR checks for failure details.
+For same-repository pull requests, CI updates one summary comment. The
+publishing job reads only the uploaded report and runs without a checkout.
+Fork and Dependabot PRs skip publication because their tokens may be read-only.
+The raw `e2e-junit` artifact remains available for 14 days. If the build fails
+before tests run, inspect the CI log and check the revision on any earlier report.
+
 See the [PostgreSQL requirements](postgres.md) for persistence implementation.
 
 ## Tool calling protocol
