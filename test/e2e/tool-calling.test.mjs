@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decodeResponsesTurn, encodeResponsesRequest } from "#agent/model-provider/codecs/responses/index.js";
+import { decodeResponsesTurn, encodeResponsesRequest } from "#agent/model-provider/codecs/openai/v1/index.js";
 import { parseToolTurn } from "#agent/model-provider/parse-turn.js";
 import { AgentLoop } from "#agent/agent-loop.js";
 import { mockProvider } from "#agent/model-provider/mock/index.js";

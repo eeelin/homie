@@ -1,6 +1,6 @@
 import type { ModelContext, ModelTurn } from "#schema/agent/protocol/index.js";
 import type { ModelProvider } from "../provider-types.js";
-import { encodeChatRequest, decodeChatTurn } from "../codecs/chat-completions/index.js";
+import { encodeChatRequest, decodeChatTurn } from "../codecs/openai/v1/index.js";
 
 export class ChatCompletionsProvider implements ModelProvider {
   constructor(
