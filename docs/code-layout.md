@@ -79,7 +79,9 @@ Import the schemas and their derived types from `#schema/agent/protocol/index.js
 The provider interface in `src/` describes how to request the next turn.
 Providers own authentication, endpoints and streaming. The functions in
 `src/agent/model-provider/codecs/` convert between the agent protocol and each
-API format. A compatible provider can reuse those functions with its own
+API format. Each protocol has its own entry point in `chat-completions/index.ts`
+or `responses/index.ts`. Both reuse the function definition mapping in
+`shared/openai-tools.ts`. A compatible provider can reuse those functions with its own
 provider ID so private replay items stay with their issuer. A new API format
 needs its own conversion. Pass native object arguments directly to
 `parseToolTurn` and decode JSON strings only when the API requires it.

@@ -1,6 +1,6 @@
 import type { ModelContext, ModelMessage, ModelTurn } from "#schema/agent/protocol/index.js";
-import { parseJsonArguments, parseReply, parseToolTurn } from "../parse-turn.js";
-import { functionDefinition } from "./openai-tools.js";
+import { parseJsonArguments, parseReply, parseToolTurn } from "../../parse-turn.js";
+import { functionDefinition } from "../shared/openai-tools.js";
 
 function messages(message: ModelMessage): object[] {
   if (message.role !== "tool") {

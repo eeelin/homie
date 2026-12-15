@@ -1,7 +1,7 @@
 import type { Json } from "#schema/shared/json.js";
 import type { ModelContext, ModelTurn } from "#schema/agent/protocol/index.js";
 import type { ModelProvider } from "../provider-types.js";
-import { encodeResponsesRequest, decodeResponsesTurn } from "../codecs/openai-responses.js";
+import { encodeResponsesRequest, decodeResponsesTurn } from "../codecs/responses/index.js";
 
 const provider = "openai-responses";
 
