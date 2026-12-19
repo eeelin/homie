@@ -1,0 +1,133 @@
+name: Release
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/release.yml
+      - scripts/verify-release.sh
+      - scripts/check-package.mjs
+      - package.json
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Release rehearsal
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.verify.outputs.version }}
+      channel: ${{ steps.verify.outputs.channel }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check tag target
+        if: github.event_name == 'push'
+        run: git merge-base --is-ancestor HEAD origin/main
+      - uses: pnpm/action-setup@f53f5227a9e83886ab598c617f3c170fab62f0d3 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - name: Verify code and install the package in an isolated prefix
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run typecheck
+          pnpm run check:imports
+          pnpm test
+          pnpm run test:package
+      - name: Verify version, rehearse npm publication and checksum the tested archive
+        id: verify
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then tag="$GITHUB_REF_NAME"; fi
+          bash scripts/verify-release.sh "$tag"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-package
+          path: |
+            test-results/package/*.tgz
+            test-results/package/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish to npm
+    needs: verify
+    if: github.event_name == 'push' && !github.event.deleted && github.ref_type == 'tag' && github.repository == 'eeelin/homie'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-package
+      - name: Publish the exact tested bytes
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          CHANNEL: ${{ needs.verify.outputs.channel }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+          NPM_CONFIG_REGISTRY: https://registry.npmjs.org
+        run: |
+          sha256sum -c SHA256SUMS
+          archive="eeelin-homie-$VERSION.tgz"
+          integrity="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+          # A retry may follow a successful publish and a failed GitHub Release.
+          published=$(node -e '
+            fetch("https://registry.npmjs.org/@eeelin%2fhomie/" + process.env.VERSION).then(async response => {
+              if (response.status === 404) return;
+              if (!response.ok) throw new Error("Registry lookup failed: " + response.status);
+              console.log((await response.json()).dist.integrity);
+            });
+          ')
+          if [[ -n "$published" ]]; then
+            [[ "$published" == "$integrity" ]] || { echo 'Version already exists with different contents.' >&2; exit 1; }
+            echo 'Identical archive already published.'
+            exit 0
+          fi
+          if [[ -n "$NODE_AUTH_TOKEN" ]]; then
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/homie.npmrc"
+            printf '%s\n' '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          fi
+          npm publish "./$archive" --ignore-scripts --access public --tag "$CHANNEL"
+
+  release:
+    name: Create GitHub Release
+    needs: [verify, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-package
+      - name: Attach package and checksum to the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ needs.verify.outputs.channel }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          sha256sum -c SHA256SUMS
+          flags=()
+          if [[ "$CHANNEL" == next ]]; then flags+=(--prerelease --latest=false); fi
+          gh release create "$GITHUB_REF_NAME" "eeelin-homie-$VERSION.tgz" SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${flags[@]}" \
+            --notes "Install with npm install -g @eeelin/homie@$VERSION using Node.js 24. Run homie chat --trace. See docs/chat.md for setup and limitations."

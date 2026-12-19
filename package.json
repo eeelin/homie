@@ -1,6 +1,27 @@
 {
-  "name": "homie",
-  "private": true,
+  "name": "@eeelin/homie",
+  "version": "0.1.0-alpha.1",
+  "description": "A household agent with a terminal chat and scoped tools",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eeelin/homie.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "homie": "dist/src/cli/index.js"
+  },
+  "files": [
+    "dist/src/**/*.js",
+    "dist/schema/**/*.js",
+    "agent.json",
+    "docs/*.md",
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md"
+  ],
+  "license": "Apache-2.0",
   "packageManager": "pnpm@10.34.10",
   "type": "module",
   "imports": {
@@ -19,8 +40,10 @@
     "test:unit": "pnpm run build && node --test \"src/**/*.test.mjs\" \"schema/**/*.test.mjs\"",
     "test:integration": "pnpm run build && node --test \"test/integration/**/*.test.mjs\"",
     "test:e2e": "pnpm run build && node --test \"test/e2e/**/*.test.mjs\"",
-    "chat": "pnpm run build && node dist/src/cli/chat.js",
-    "build": "tsc --project tsconfig.json --noEmit false"
+    "chat": "pnpm run build && node dist/src/cli/index.js chat",
+    "build": "tsc --project tsconfig.json --noEmit false",
+    "prepack": "node scripts/prepare-package.mjs && tsc --project tsconfig.json --noEmit false",
+    "test:package": "node scripts/check-package.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

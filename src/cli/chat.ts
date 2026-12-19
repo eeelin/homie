@@ -1,15 +1,9 @@
 import { createInterface } from "node:readline";
-import { parseArgs } from "node:util";
 import { Value } from "@sinclair/typebox/value";
 import { ChatErrorSchema, ChatReplySchema, type ChatMessage } from "#schema/agent/api/chat.js";
 import { startAppServer } from "#app/index.js";
 
-async function main(): Promise<void> {
-  const { values } = parseArgs({ options: {
-    config: { type: "string", default: "agent.json" },
-    trace: { type: "boolean", default: false },
-    reauthorize: { type: "boolean", default: false },
-  } });
+export async function chat(values: { config: string; reauthorize: boolean; trace: boolean }): Promise<void> {
   const api = await startAppServer(values.config, values.reauthorize,
     values.trace ? event => console.error(JSON.stringify(event)) : undefined,
   );
@@ -52,8 +46,3 @@ async function main(): Promise<void> {
     api.close();
   }
 }
-
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : "Unable to start Homie.");
-  process.exitCode = 1;
-});

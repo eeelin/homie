@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
 test("terminal chat sends messages and resets the mock session over REST", () => {
-  const result = spawnSync(process.execPath, ["dist/src/cli/chat.js"], {
+  const result = spawnSync(process.execPath, ["dist/src/cli/index.js", "chat"], {
     cwd: root,
     input: "Hello\nRemember me?\n/reset\nStart again\n/exit\nIgnore this\n",
     encoding: "utf8",
@@ -29,7 +29,7 @@ test("terminal chat sends messages and resets the mock session over REST", () =>
 
 test("terminal chat answers a weekday question and exposes the UTC clock via REST", () => {
   const start = Date.now();
-  const result = spawnSync(process.execPath, ["dist/src/cli/chat.js"], {
+  const result = spawnSync(process.execPath, ["dist/src/cli/index.js", "chat"], {
     cwd: root,
     env: { ...process.env, TZ: "Asia/Shanghai" },
     input: "What day is it?\n/tool get_current_time {}\nHello\n/reset\nHello\n/exit\n",
@@ -49,7 +49,7 @@ test("terminal chat answers a weekday question and exposes the UTC clock via RES
 });
 
 test("opt-in CLI trace shows the clock round trip separately from the reply", () => {
-  const result = spawnSync(process.execPath, ["dist/src/cli/chat.js", "--trace"], {
+  const result = spawnSync(process.execPath, ["dist/src/cli/index.js", "chat", "--trace"], {
     cwd: root, input: "What day is it?\n/exit\n", encoding: "utf8", timeout: 10_000,
   });
   assert.ifError(result.error);
