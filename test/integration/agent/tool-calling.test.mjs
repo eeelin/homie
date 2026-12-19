@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { composeChat } from "#app/composition.js";
+import { composeChat } from "#gateway/composition.js";
 import { AgentLoop } from "#agent/agent-loop.js";
 import { mockProvider } from "#agent/model-provider/mock/index.js";
 import { ChatCompletionsProvider } from "#agent/model-provider/openai/chat-completions.js";

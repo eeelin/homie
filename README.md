@@ -3,38 +3,33 @@
 Homie is a household agent in early development. The goal is to let family
 members manage shared records and follow up on tasks through chat.
 
-Today you can run a single-user terminal chat with a mock or OpenAI model,
-try the read-only clock tool and inspect a run trace. The CLI starts a local
-API and stops it on exit. Conversation history lives in memory. Shared records,
-reminders, family chat channels and web or device clients are planned.
+A local Gateway runs in the background and owns one private chat session.
+Connect from multiple terminals, try the read-only clock tool and inspect a
+run trace. Closing a terminal keeps the conversation alive. Stopping the
+Gateway clears it. IM channels and persistent sessions are planned.
 
 ## Try the packaged CLI
 
-After the first [release](docs/releasing.md), install or update the alpha
-with Node.js 24 and npm.
-
-```sh
-npm install -g @eeelin/homie@next
-homie --version
-homie chat --trace
-```
-
-To test before publication, extract the `release-package` artifact from the
-PR's Release rehearsal. After publication, you can also download `eeelin-homie-0.1.0-alpha.1.tgz` and `SHA256SUMS` from the
-[GitHub prerelease](https://github.com/eeelin/homie/releases/tag/v0.1.0-alpha.1).
-With Node.js 24 and npm, run these commands from the download directory.
-On macOS, use `shasum -a 256 -c SHA256SUMS` for the checksum step.
+Use Node.js 24 and npm. The Gateway first appears in the alpha.2 candidate.
+For an unpublished build, extract the `release-package` artifact from the
+Release rehearsal and run these commands in the extracted directory.
+Use `shasum -a 256 -c SHA256SUMS` for the checksum step on macOS.
 
 ```sh
 sha256sum -c SHA256SUMS
-npm install -g ./eeelin-homie-0.1.0-alpha.1.tgz
-homie --version
+npm install -g ./eeelin-homie-0.1.0-alpha.2.tgz
+homie init
+homie gateway start
+homie gateway status
 homie chat --trace
 ```
 
-The alpha uses in-memory history. Exiting the CLI clears your conversation.
-Install a newer archive with the same command and its new filename.
-Use `npm uninstall -g @eeelin/homie` to remove the CLI.
+Type `/exit`, then run `homie chat` in another terminal to continue. Use
+`homie gateway stop` when done. After [publication](docs/releasing.md),
+install or update with `npm install -g @eeelin/homie@next`. Stop the service
+before upgrading or running `npm uninstall -g @eeelin/homie`.
+The [alpha.1 release](https://github.com/eeelin/homie/releases/tag/v0.1.0-alpha.1)
+runs `homie chat` directly and has no background service.
 
 ## Try it from source
 
@@ -43,7 +38,10 @@ repository root, run
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run chat --trace
+pnpm run build
+node dist/src/cli/index.js gateway start
+node dist/src/cli/index.js chat --trace
+node dist/src/cli/index.js gateway stop
 ```
 
 The default mock works without credentials. Ask `What day is it?` to see

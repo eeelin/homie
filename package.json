@@ -1,6 +1,6 @@
 {
   "name": "@eeelin/homie",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "A household agent with a terminal chat and scoped tools",
   "repository": {
     "type": "git",
@@ -27,7 +27,8 @@
   "imports": {
     "#access/*": "./dist/src/access/*",
     "#agent/*": "./dist/src/agent/*",
-    "#app/*": "./dist/src/app/*",
+    "#gateway/*": "./dist/src/gateway/*",
+    "#channels/*": "./dist/src/channels/*",
     "#cli/*": "./dist/src/cli/*",
     "#records/*": "./dist/src/records/*",
     "#schema/*": "./dist/schema/*",

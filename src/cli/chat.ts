@@ -1,15 +1,15 @@
 import { createInterface } from "node:readline";
 import { Value } from "@sinclair/typebox/value";
 import { ChatErrorSchema, ChatReplySchema, type ChatMessage } from "#schema/agent/api/chat.js";
-import { startAppServer } from "#app/index.js";
+import { readConnection } from "#gateway/profile.js";
+import { connect, request } from "./gateway.js";
 
-export async function chat(values: { config: string; reauthorize: boolean; trace: boolean }): Promise<void> {
-  const api = await startAppServer(values.config, values.reauthorize,
-    values.trace ? event => console.error(JSON.stringify(event)) : undefined,
-  );
+export async function chat(trace: boolean): Promise<void> {
+  const api = await connect();
+  if (!api) throw new Error("Gateway stopped. Run homie gateway start first.");
   const terminal = createInterface({ input: process.stdin, output: process.stdout, terminal: Boolean(process.stdin.isTTY) });
   try {
-    console.log(`Homie (${api.label}). Type /exit to quit or /reset to clear history.`);
+    console.log(`Homie (${api.status.label}). Type /exit to quit or /reset to clear history.`);
     terminal.setPrompt("You> ");
     if (process.stdin.isTTY) terminal.prompt();
     for await (const line of terminal) {
@@ -17,11 +17,15 @@ export async function chat(values: { config: string; reauthorize: boolean; trace
       if (text === "/exit") break;
       if (text) {
         try {
+          const current = await readConnection();
+          if (!current || current.token !== api.connection.token) {
+            throw new Error("Gateway changed or stopped. Reconnect with homie chat.");
+          }
           const reset = text === "/reset";
           const message: ChatMessage = { text };
-          const response = await fetch(api.url, {
+          const response = await request(api.connection, "/session/messages", {
             method: reset ? "DELETE" : "POST",
-            headers: { Authorization: `Bearer ${api.token}`, "Content-Type": "application/json" },
+            headers: { ...(trace && { "X-Homie-Trace": "1" }), "Content-Type": "application/json" },
             ...(reset ? {} : { body: JSON.stringify(message) }),
             signal: AbortSignal.timeout(35_000),
           });
@@ -29,6 +33,9 @@ export async function chat(values: { config: string; reauthorize: boolean; trace
             console.log("Conversation cleared.");
           } else {
             const payload: unknown = await response.json();
+            if (trace && (Value.Check(ChatReplySchema, payload) || Value.Check(ChatErrorSchema, payload))) {
+              for (const event of payload.trace ?? []) console.error(JSON.stringify(event));
+            }
             if (!response.ok) {
               throw new Error(Value.Check(ChatErrorSchema, payload) ? payload.error : `Chat API failed (HTTP ${response.status}).`);
             }
@@ -43,6 +50,5 @@ export async function chat(values: { config: string; reauthorize: boolean; trace
     }
   } finally {
     terminal.close();
-    api.close();
   }
 }

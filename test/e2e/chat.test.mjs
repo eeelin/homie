@@ -1,19 +1,13 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { terminal } from "./terminal.mjs";
 import { Value } from "@sinclair/typebox/value";
 import { RunTraceSchema } from "#schema/agent/run-trace.js";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
-
-test("terminal chat sends messages and resets the mock session over REST", () => {
-  const result = spawnSync(process.execPath, ["dist/src/cli/index.js", "chat"], {
-    cwd: root,
-    input: "Hello\nRemember me?\n/reset\nStart again\n/exit\nIgnore this\n",
-    encoding: "utf8",
-    timeout: 10_000,
-  });
+test("terminal chat sends messages and resets the mock session over REST", t => {
+  const { run, cli } = terminal(t);
+  cli("gateway", "start");
+  const result = run(["chat"], "Hello\nRemember me?\n/reset\nStart again\n/exit\nIgnore this\n");
 
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
@@ -27,15 +21,11 @@ test("terminal chat sends messages and resets the mock session over REST", () =>
   ]);
 });
 
-test("terminal chat answers a weekday question and exposes the UTC clock via REST", () => {
+test("terminal chat answers a weekday question and exposes the UTC clock via REST", t => {
+  const { run, cli } = terminal(t, { TZ: "Asia/Shanghai" });
+  cli("gateway", "start");
   const start = Date.now();
-  const result = spawnSync(process.execPath, ["dist/src/cli/index.js", "chat"], {
-    cwd: root,
-    env: { ...process.env, TZ: "Asia/Shanghai" },
-    input: "What day is it?\n/tool get_current_time {}\nHello\n/reset\nHello\n/exit\n",
-    encoding: "utf8",
-    timeout: 10_000,
-  });
+  const result = run(["chat"], "What day is it?\n/tool get_current_time {}\nHello\n/reset\nHello\n/exit\n");
   const end = Date.now();
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
@@ -48,10 +38,10 @@ test("terminal chat answers a weekday question and exposes the UTC clock via RES
   assert.deepEqual(rest, ["Homie> [mock, turn 3] Hello", "Conversation cleared.", "Homie> [mock, turn 1] Hello"]);
 });
 
-test("opt-in CLI trace shows the clock round trip separately from the reply", () => {
-  const result = spawnSync(process.execPath, ["dist/src/cli/index.js", "chat", "--trace"], {
-    cwd: root, input: "What day is it?\n/exit\n", encoding: "utf8", timeout: 10_000,
-  });
+test("opt-in CLI trace shows the clock round trip separately from the reply", t => {
+  const { run, cli } = terminal(t);
+  cli("gateway", "start");
+  const result = run(["chat", "--trace"], "What day is it?\n/exit\n");
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Homie> Today is/);

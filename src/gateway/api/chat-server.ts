@@ -1,13 +1,45 @@
+import type { AsyncLocalStorage } from "node:async_hooks";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { Value } from "@sinclair/typebox/value";
 import { ChatErrorSchema, ChatMessageSchema, ChatReplySchema } from "#schema/agent/api/chat.js";
+import { GatewayStatusSchema, type GatewayStatus } from "#schema/gateway/runtime.js";
+import type { RunTrace } from "#schema/agent/run-trace.js";
 import type { ChatOperations } from "../chat-session.js";
 
-export function createChatServer(chat: ChatOperations, token: string) {
+interface GatewayApi {
+  chat: ChatOperations;
+  token: string;
+  status: GatewayStatus;
+  stop(): Promise<void>;
+  trace: AsyncLocalStorage<RunTrace[]>;
+}
+
+export function createChatServer({ chat, token, status, stop, trace }: GatewayApi) {
   let busy = false;
+  let stopping = false;
   return createServer(async (request, response) => {
-    const fail = (status: number, error: string) => sendJson(response, status, Value.Encode(ChatErrorSchema, { error }));
+    const events = request.headers["x-homie-trace"] === "1" ? [] as RunTrace[] : undefined;
+    const diagnostic = events ? { trace: events } : {};
+    const fail = (code: number, error: string) =>
+      sendJson(response, code, Value.Encode(ChatErrorSchema, { error, ...diagnostic }));
     if (request.headers.authorization !== `Bearer ${token}`) return fail(401, "Unauthorized.");
+    if (stopping) return fail(503, "Gateway is stopping.");
+    if (request.url === "/gateway") {
+      if (request.method === "GET") return sendJson(response, 200, Value.Encode(GatewayStatusSchema, status));
+      if (request.method !== "DELETE") {
+        response.setHeader("Allow", "GET, DELETE");
+        return fail(405, "Method not allowed.");
+      }
+      if (busy) return fail(409, "A message is already being processed.");
+      stopping = true;
+      try {
+        await stop();
+        response.writeHead(204, { Connection: "close" }).end();
+      } catch {
+        fail(500, "Gateway shutdown failed.");
+      }
+      return;
+    }
     if (request.url !== "/session/messages") return fail(404, "Route not found.");
     if (request.method !== "POST" && request.method !== "DELETE") {
       response.setHeader("Allow", "POST, DELETE");
@@ -26,8 +58,8 @@ export function createChatServer(chat: ChatOperations, token: string) {
     try {
       const message = await readJson(request);
       if (!Value.Check(ChatMessageSchema, message)) return fail(400, "Invalid chat message.");
-      const reply = await chat.send(message);
-      sendJson(response, 200, Value.Encode(ChatReplySchema, reply));
+      const reply = await (events ? trace.run(events, () => chat.send(message)) : chat.send(message));
+      sendJson(response, 200, Value.Encode(ChatReplySchema, { ...reply, ...diagnostic }));
     } catch (error) {
       if (error instanceof InvalidBody) return fail(error.status, error.message);
       fail(502, error instanceof Error ? error.message : "Model request failed.");
