@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const executable = fileURLToPath(new URL("../../dist/src/cli/index.js", import.meta.url));
+export const executable = fileURLToPath(new URL("../../dist/src/cli/index.js", import.meta.url));
 
 export function terminal(t, environment = {}) {
   const home = mkdtempSync(join(tmpdir(), "homie-e2e-"));

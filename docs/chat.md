@@ -13,8 +13,12 @@ homie chat
 
 The Gateway runs as a detached process under the current OS account.
 It survives terminal exit. It has no automatic startup or crash supervisor.
-Stop it with `homie gateway stop`. After a crash, wait for the ten-second
-lock to expire before starting again.
+During browser sign-in, `homie gateway status` reports `starting`. Finish
+sign-in in the original terminal or run `homie gateway stop` to cancel
+before starting again. Interrupting the startup CLI also cancels pending
+sign-in. After a crash, wait for the ten-second lock to expire.
+If an older alpha is waiting for browser sign-in without a control API,
+let its three-minute callback timeout expire. Do not delete a live lock.
 
 ## Profile and configuration
 

@@ -7,14 +7,14 @@ import type { RunTrace } from "#schema/agent/run-trace.js";
 import type { ChatOperations } from "../chat-session.js";
 
 interface GatewayApi {
-  chat: ChatOperations;
+  getChat(): ChatOperations | undefined;
   token: string;
   status: GatewayStatus;
   stop(): Promise<void>;
   trace: AsyncLocalStorage<RunTrace[]>;
 }
 
-export function createChatApi({ chat, token, status, stop, trace }: GatewayApi) {
+export function createChatApi({ getChat, token, status, stop, trace }: GatewayApi) {
   let busy = false;
   let stopping = false;
   return createServer(async (request, response) => {
@@ -41,6 +41,8 @@ export function createChatApi({ chat, token, status, stop, trace }: GatewayApi) 
       return;
     }
     if (request.url !== "/session/messages") return fail(404, "Route not found.");
+    const chat = getChat();
+    if (!chat) return fail(503, "Gateway is still starting.");
     if (request.method !== "POST" && request.method !== "DELETE") {
       response.setHeader("Allow", "POST, DELETE");
       return fail(405, "Method not allowed.");

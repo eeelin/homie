@@ -1,7 +1,7 @@
 import { fork } from "node:child_process";
 import { resolve } from "node:path";
 import { Value } from "@sinclair/typebox/value";
-import { initialize, readConnection } from "#gateway/profile.js";
+import { initialize, isGatewayLocked, readConnection } from "#gateway/profile.js";
 import { GatewayStatusSchema, StartupEventSchema, type GatewayConnection, type GatewayStatus } from "#schema/gateway/runtime.js";
 
 export function request(connection: GatewayConnection, path: string, init: RequestInit = {}) {
@@ -40,9 +40,9 @@ async function start(config: string, reauthorize: boolean): Promise<GatewayStatu
       clearTimeout(timer);
       reject(error);
     });
-    child.once("exit", () => {
+    child.once("exit", code => {
       clearTimeout(timer);
-      reject(new Error("Gateway exited during startup."));
+      reject(new Error(code === 0 ? "Gateway startup cancelled." : "Gateway exited during startup."));
     });
     child.on("message", event => {
       if (!Value.Check(StartupEventSchema, event)) return;
@@ -67,6 +67,9 @@ export async function gateway(action: string, config: string | undefined, reauth
   }
   const api = await connect();
   if (!api) {
+    if (await isGatewayLocked()) {
+      throw new Error("Gateway locked but unreachable. Check for pending sign-in or retry after 10 seconds if it crashed.");
+    }
     console.log("Gateway stopped.");
     return;
   }
@@ -77,5 +80,6 @@ export async function gateway(action: string, config: string | undefined, reauth
     console.log("Gateway stopped.");
     return;
   }
-  console.log(`Gateway running (${api.status.label}, PID ${api.status.pid}).`);
+  const state = api.status.starting ? "starting" : "running";
+  console.log(`Gateway ${state} (${api.status.label}, PID ${api.status.pid}).`);
 }

@@ -8,6 +8,7 @@ export const GatewayConnectionSchema = Type.Object({
 
 export const GatewayStatusSchema = Type.Object({
   label: Type.String(),
+  starting: Type.Optional(Type.Boolean()),
   pid: Type.Integer({ minimum: 1 }),
 }, { additionalProperties: false });
 
