@@ -3,6 +3,7 @@ import type { RecordLedger } from "#records/ledger.js";
 import { ChatContextBuilder, type ContextBuilder } from "#agent/context-builder.js";
 import type { ModelProvider } from "#agent/model-provider/index.js";
 import { AgentLoop } from "#agent/agent-loop.js";
+import type { TraceSink } from "#agent/run-trace.js";
 import type { Checkpoints } from "#agent/run-types.js";
 import { createToolGateway, type ToolPolicy } from "#agent/tool-gateway.js";
 import { clockTool } from "#agent/tools/clock.js";
@@ -11,6 +12,7 @@ import { RunCoordinator, type RunQueue } from "#agent/run-coordinator.js";
 import { ChatSession, type ChatOperations } from "./chat-session.js";
 
 interface AgentPorts {
+  trace?: TraceSink;
   context: ContextBuilder;
   model: ModelProvider;
   toolRegistry: ToolRegistry;
@@ -33,13 +35,18 @@ export function composeApplication(ports: ApplicationPorts) {
 
 function composeAgent(ports: AgentPorts, checkpoints?: Checkpoints): AgentLoop {
   const gateway = createToolGateway(ports.toolRegistry, ports.toolPolicy);
-  return new AgentLoop(ports.context, ports.model, gateway, checkpoints);
+  return new AgentLoop(ports.context, ports.model, gateway, checkpoints, ports.trace);
 }
 
-export function composeChat(model: ModelProvider, now?: () => Date): ChatOperations {
+interface ChatOptions {
+  now?: () => Date;
+  trace?: TraceSink;
+}
+
+export function composeChat(model: ModelProvider, options: ChatOptions = {}): ChatOperations {
   const session = new ChatSession();
   const toolRegistry = new ToolRegistry();
-  const clock = clockTool(now);
+  const clock = clockTool(options.now);
   toolRegistry.register(clock);
   const toolPolicy: ToolPolicy = {
     canDiscover: async ({ householdId, actor, audience }, name) =>
@@ -49,6 +56,7 @@ export function composeChat(model: ModelProvider, now?: () => Date): ChatOperati
     canExecute: async (_, call) => call.name === clock.name,
   };
   const agent = composeAgent({
+    ...(options.trace && { trace: options.trace }),
     context: new ChatContextBuilder(session.history),
     model,
     toolRegistry,

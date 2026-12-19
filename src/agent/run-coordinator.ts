@@ -1,3 +1,4 @@
+import { RunLimitError } from "./run-limits.js";
 import type { Run, RunOutcome } from "./run-types.js";
 
 export interface RunQueue {
@@ -22,8 +23,9 @@ export class RunCoordinator {
       signal.throwIfAborted();
       outcome = await this.executor.execute(run, signal);
       signal.throwIfAborted();
-    } catch {
-      await this.queue.fail(run, signal.aborted ? "deadline" : "execution_error");
+    } catch (error) {
+      const expired = signal.aborted || (error instanceof RunLimitError && error.reason === "deadline");
+      await this.queue.fail(run, expired ? "deadline" : "execution_error");
       return true;
     }
     await this.queue.finish(run, outcome);
