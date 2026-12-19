@@ -33,6 +33,10 @@ the root of a transaction spanning the whole household.
 
 ## Runtime and deployment
 
+The [first npm release](roadmap.md#v010-npm-release) targets one local user.
+It proposes SQLite for conversation history behind a session store interface.
+The following PostgreSQL and worker design targets the later shared service.
+
 Build a TypeScript modular monolith on Node.js with PostgreSQL. Use model APIs through a thin provider adapter. Homie owns context assembly, the model and tool loop, permissions, delegation, and task semantics. A coding agent or managed agent runtime is not a dependency.
 
 Start with one application instance and one agent worker. Keep channel adapters, scheduler, worker, and dispatcher as separate responsibilities in the same codebase. PostgreSQL holds durable events, domain state, and delivery intents. A separate broker and workflow engine are unnecessary for the initial deployment.

@@ -27,3 +27,7 @@ or `/exit` to quit. See [Terminal chat](docs/chat.md) to configure OpenAI.
 - [Development roadmap and release plan](docs/roadmap.md)
 - [Target architecture](docs/architecture.md)
 - [Code layout and development checks](docs/code-layout.md)
+
+## License
+
+Homie is licensed under the [Apache License, Version 2.0](LICENSE).

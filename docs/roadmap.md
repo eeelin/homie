@@ -1,8 +1,9 @@
 # Homie development roadmap
 
-The next milestones are to open the repository, publish a versioned release
-and run it on one household host. The initial deployment is a personal trial.
-Managing a child's points and inviting other household members come later.
+Open Homie under Apache-2.0, then publish a CLI through npm for a single-user
+trial. The first release must let a user install and update Homie without a
+source checkout and continue the previous conversation after restarting.
+Managing points and inviting household members come later.
 
 ## Runtime baseline
 
@@ -24,8 +25,8 @@ The [terminal guide](chat.md) describes what works from source. The
    and a credential-free quick start. Verify the instructions from a clean
    checkout. Add contribution guidelines and a private vulnerability reporting
    route. Keep the existing owner review and verification requirements.
-2. **Review what will become public.** Confirm the license with the owner and
-   include it in the repository. Review all branches and history, pull requests,
+2. **Review what will become public.** Verify the [Apache-2.0 license](../LICENSE)
+   and package metadata. Review all branches and history, pull requests,
    issues, CI logs and artifacts for credentials, household data and personal
    details. Remediate findings before changing visibility.
 3. **Verify public contributions.** Review the CI permissions for untrusted
@@ -33,37 +34,71 @@ The [terminal guide](chat.md) describes what works from source. The
    from an anonymous clone and exercise a fork PR without secrets or write access.
    Keep test checks and owner review in place for changes to main.
 
-## Proposed v0.1.0 personal deployment
+## v0.1.0 npm release
 
-The release should let one operator install a known version, chat with a
-configured model, inspect a clock call and restart the runtime without
-rebuilding the repository. Use synthetic prompts during the trial.
+The following is the intended release experience. The package is unpublished.
+Confirm control of the npm scope and check for command conflicts before
+adopting the candidate package name `@eeelin/homie`. Keep the command `homie`.
+
+```sh
+npm install -g @eeelin/homie@latest
+homie --version
+homie chat
+```
+
+Run the same install command to update. Verify the installed version and
+resume chat from a different working directory. To return to a prior release,
+install its exact version after checking local data compatibility.
+
+### Implementation order
 
 | Order | Reviewable change | Acceptance check |
 | --- | --- | --- |
-| 1 | Standalone service and CLI client | Start the service independently, check readiness and connect from the CLI. Exiting the CLI leaves the service running. Keep the existing local CLI flow. |
-| 2 | Deployment package | Start on a clean host with Docker Compose. Keep configuration and credentials outside the image. Require authentication, limit access to the host and handle shutdown cleanly. |
-| 3 | Release workflow | Build a candidate from a reviewed commit. Run tests and a clean installation smoke test against the image. Publish a GitHub Release with the version, image digest, setup steps, limitations and rollback instructions. |
-| 4 | Household trial | Install the published image by digest, verify a real model reply and a clock trace, restart, reconnect and rehearse rollback to a known working image. Record sanitized results. |
+| 1 | Open-source preparation | Finish the public repository checks above and verify anonymous setup before publishing packages. |
+| 2 | Installable CLI | Expose the compiled CLI through npm `bin`. Install a local `npm pack` archive in an isolated prefix. Run help, version and mock chat outside the checkout with Node.js and npm alone. |
+| 3 | Per-user configuration | Provide a credential-free default and an explicit configuration path. Resolve settings independently of the working directory. Keep model credentials outside the package and conversation store. |
+| 4 | Durable local conversation | Restore completed turns on startup, make `/reset` durable, and test failed requests, interrupted writes and concurrent launches. |
+| 5 | Release rehearsal | Test a clean install, an upgrade between candidate archives and rollback with a backup. Inspect the archive contents and run the entire suite. |
+| 6 | Publish and try the release | Publish the tested archive to npm from a reviewed tag. Attach setup, upgrade, recovery and known limitations to the matching GitHub Release. Run the published package on a clean machine with a real model. |
 
-Use the mock provider for repeatable smoke tests. Verify API key configuration
-on the deployment host. The current browser OAuth callback uses loopback on
-the same machine. Document which sign-in paths have been tested for headless
-use. Keep chat history in memory for this release and make restart behavior
-explicit. A restart clears the conversation and preserves external settings.
+### Conversation recovery
 
-## After the deployment trial
+Propose a local SQLite adapter behind a session store interface for this
+single-user release. Keep state in an owner-only data directory outside the
+global package and source tree. Document the path, backup process and deletion
+procedure. Keep the existing loopback API lifecycle. A separate server, Docker
+and a separately managed database are outside the first installation path.
 
-Use deployment feedback to prioritize the remaining work. Start persistence
-with migrations on an empty database, then test session recovery and worker
-ownership. See the [PostgreSQL requirements](postgres.md).
+- Atomically save the user message and final reply before acknowledging success.
+  Restore them in order. Exclude incomplete turns, tool observations, provider
+  replay state, credentials and traces.
+- Start with one active conversation per local profile. Prevent concurrent
+  writers from silently overwriting it. Keep separate profiles isolated.
+- Make local storage and model transmission clear. Switching to a different
+  provider or endpoint must not silently send earlier private conversations.
+- Version the store and test migration. Preserve data on upgrade. Refuse an
+  incompatible store with recovery guidance instead of silently resetting it.
 
-1. **Deployment feedback.** Reproduce setup, restart and recovery issues on a
-   clean host and ship fixes through the same release workflow.
-2. **Persistence and sessions.** Use PostgreSQL for messages, events, runs and
-   checkpoints. Route terminal chat through the same worker as other channels.
-   Resume after restart, isolate histories and allow one active main run per
-   household. Waiting for input or a delegated job must release the worker.
+### Release acceptance
+
+1. Install the archive, start chat, give the model a synthetic fact and exit.
+2. Launch a new process in another directory. Ask a follow-up. Assert that
+   the prior exchange reaches a deterministic test provider in order, then
+   repeat the trial with a real model. Verify the clock and opt-in trace.
+3. Upgrade via npm and confirm that settings and conversation history survive.
+   Run `/reset`, exit and restart. Verify that the earlier fact is absent.
+4. Exercise a failed request and a forced shutdown. Verify that the last
+   completed exchange remains intact and no partial turn appears.
+
+## After the npm trial
+
+1. **Deployment feedback.** Reproduce installation, upgrade and session
+   recovery issues on a clean host and ship fixes through the release workflow.
+2. **Household persistence and scheduling.** Introduce PostgreSQL migrations
+   for the shared service and a path to import local history with consent.
+   Implement durable events, checkpoints, session isolation and one active
+   main run per household. Test recovery and stale worker rejection against
+   the [PostgreSQL requirements](postgres.md).
 3. **Structured records (single-user trial).** Let the agent propose versioned
    JSON Schema definitions over fixed tables with JSONB data. Support discovery,
    append, query, aggregation and corrections through scoped operations. Award
