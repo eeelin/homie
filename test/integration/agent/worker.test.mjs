@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { composeApplication } from "#app/composition.js";
+import { composeApplication } from "#gateway/composition.js";
 import { mockProvider } from "#agent/model-provider/mock/index.js";
 import { ToolRegistry } from "#agent/tool-registry.js";
 import { clockTool } from "#agent/tools/clock.js";

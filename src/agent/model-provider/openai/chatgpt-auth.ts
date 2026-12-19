@@ -1,7 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import lockfile from "proper-lockfile";
@@ -34,19 +33,18 @@ interface TokenResponse {
   error?: string;
 }
 
-export async function signInWithChatGpt(force = false): Promise<string> {
-  const directory = join(homedir(), ".config", "homie");
+export async function signInWithChatGpt(directory: string, force = false, authorize?: (url: string) => void): Promise<string> {
   const file = join(directory, "chatgpt-registration.json");
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const unlock = await lockfile.lock(directory, { retries: { retries: 5, minTimeout: 200 } });
   try {
-    return await loadOrAuthorize(directory, file, force);
+    return await loadOrAuthorize(directory, file, force, authorize);
   } finally {
     await unlock();
   }
 }
 
-async function loadOrAuthorize(directory: string, file: string, force: boolean): Promise<string> {
+async function loadOrAuthorize(directory: string, file: string, force: boolean, authorize?: (url: string) => void): Promise<string> {
   const save = async (registration: Registration) => {
     const temporary = join(directory, randomUUID());
     try {
@@ -83,10 +81,11 @@ async function loadOrAuthorize(directory: string, file: string, force: boolean):
     }
   }
 
+  if (!authorize) throw new Error("Restart the Gateway with --reauthorize to sign in again.");
   const state = randomBytes(32).toString("base64url");
   const nonce = randomBytes(32).toString("base64url");
   const verifier = randomBytes(32).toString("base64url");
-  const { code, clientId, redirectUri } = await receiveAuthorization(registration, state, nonce, verifier);
+  const { code, clientId, redirectUri } = await receiveAuthorization(registration, state, nonce, verifier, authorize);
   const response = await exchangeToken({
       grant_type: "authorization_code", client_id: clientId, code,
       code_verifier: verifier, redirect_uri: redirectUri,
@@ -99,7 +98,7 @@ async function loadOrAuthorize(directory: string, file: string, force: boolean):
     const trace = requestId && /^[a-zA-Z0-9_-]{1,128}$/.test(requestId) ? ` Request ID: ${requestId}.` : "";
     if (code === "invalid_grant") {
       if (!registration.clientId) await save({ ...registration, clientId });
-      throw new Error(`ChatGPT token exchange failed (HTTP ${response.status}, invalid_grant).${trace} Restart chat and use the new authorization link once.`);
+      throw new Error(`ChatGPT token exchange failed (HTTP ${response.status}, invalid_grant).${trace} Restart the Gateway and use the new authorization link once.`);
     }
     const detail = code ? `, ${code}` : "";
     throw new Error(`ChatGPT token exchange failed (HTTP ${response.status}${detail}).${trace}`);
@@ -139,7 +138,7 @@ function readCredentials(token: TokenResponse, previousRefreshToken?: string): C
   return { accessToken: token.access_token, refreshToken, expiresAt: Date.now() + token.expires_in * 1000 };
 }
 
-function receiveAuthorization(registration: Registration, state: string, nonce: string, verifier: string) {
+function receiveAuthorization(registration: Registration, state: string, nonce: string, verifier: string, authorize: (url: string) => void) {
   return new Promise<{ code: string; clientId: string; redirectUri: string }>((resolve, reject) => {
     let redirectUri: string;
     const server = createServer((request, response) => {
@@ -191,7 +190,7 @@ function receiveAuthorization(registration: Registration, state: string, nonce: 
         resource, state, nonce, code_challenge_method: "S256",
         code_challenge: createHash("sha256").update(verifier).digest("base64url"),
       }).toString();
-      console.log(`Continue with ChatGPT in your browser:\n${url.href}`);
+      authorize(url.href);
     });
   });
 }

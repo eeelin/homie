@@ -33,6 +33,18 @@ the root of a transaction spanning the whole household.
 
 ## Runtime and deployment
 
+The Gateway is the long-running application process for a household.
+It owns provider startup, the local REST API, sessions and the agent loop.
+The CLI launches or stops the process and connects as an API client.
+The tool gateway inside the agent is a separate policy boundary for tool calls.
+
+Start with one private in-memory session per local profile. Future IM
+adapters run in the Gateway process behind the channel contract. Verify
+the sender, bind the external account to a member and resolve the audience
+before routing a message. Keep transport identity, member identity and
+session identity separate. Never attach an IM chat to the local owner session
+by default. A group and a private chat must have isolated histories.
+
 The [first stable npm release](roadmap.md#v010-npm-release) targets one local user.
 It proposes SQLite for conversation history behind a session store interface.
 The following PostgreSQL and worker design targets the later shared service.

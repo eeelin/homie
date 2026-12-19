@@ -1,30 +1,47 @@
-# Terminal Chat
+# Terminal chat and the local Gateway
 
-Use Node.js 24. After [installing the archive](../README.md#try-the-packaged-cli),
-run `homie chat` from any directory. For the commands below, replace
-`pnpm run chat` with `homie chat` when using the installed CLI.
-
-From a source checkout, run `pnpm install --frozen-lockfile`, then start
-chatting without credentials.
+Use Node.js 24. After [installing the CLI](../README.md#try-the-packaged-cli),
+run these commands from any directory. For a source build, use
+`node dist/src/cli/index.js` in place of `homie` after `pnpm run build`.
 
 ```sh
-pnpm run chat
+homie init
+homie gateway start
+homie gateway status
+homie chat
 ```
 
-The bundled `agent.json` selects the mock provider. Homie only loads a file
-from your working directory when you explicitly pass `--config`. Its `echo` model
-normally echoes your input and shows the conversation turn count. Use an ignored
-`agent.local.json` in a checkout for local settings and select it with
-`pnpm run chat --config agent.local.json`.
+The Gateway runs as a detached process under the current OS account.
+It survives terminal exit. It has no automatic startup or crash supervisor.
+Stop it with `homie gateway stop`. After a crash, wait for the ten-second
+lock to expire before starting again.
 
-Type `/reset` to clear the conversation or `/exit` to quit. History lives in the
-current process. Text messages run through the Agent loop.
+## Profile and configuration
 
-The CLI starts the app's REST API on a temporary loopback port and uses a
-per-process bearer token. `POST /session/messages` accepts `{"text":"Hello"}`
-and returns a JSON reply. `DELETE /session/messages` clears the chat session
-and returns HTTP 204. TypeBox defines the message, reply, and error shapes in
-`schema/agent/api/chat.ts`. The API closes when the CLI exits.
+The default profile is `~/.config/homie`. Set `HOMIE_HOME` to an absolute
+path in each terminal to use an isolated profile. Keep the directory private
+(mode 0700 on Unix). Initialization copies the bundled mock configuration to
+`agent.json` only if missing. Start also initializes the profile. A second
+start for the same profile fails.
+
+Edit the profile configuration or start with `homie gateway start --config
+agent.local.json` for a one-time override. Only startup reads the model settings
+and environment. Stop and start the Gateway to change either. The CLI never
+loads configuration from an arbitrary working directory.
+
+## Session and API
+
+All clients of one profile share a single in-memory session. Use `/exit`
+to disconnect or `/reset` to erase the conversation for all clients.
+A Gateway restart clears history. Use separate profiles for separate users.
+
+The Gateway binds to a random port on `127.0.0.1`. The owner-only
+`gateway.json` contains the PID, port and a fresh bearer token for this process.
+Keep it private. Every route requires this token. `GET /gateway` returns
+the PID and provider/model label. `DELETE /gateway` stops the service.
+`POST /session/messages` accepts `{"text":"Hello"}` and returns a text reply.
+`DELETE /session/messages` clears the chat session. Concurrent messages,
+reset and stop return HTTP 409 during an active turn. Retry once it completes.
 
 ## Try the clock
 
@@ -44,8 +61,8 @@ Tool observations stay with the current request.
 
 ## Inspect a run
 
-Start `pnpm run chat --trace` and ask `What day is it?`. The CLI writes JSON
-trace events to stderr. Replies stay on stdout. Tracing is off by default.
+Start `homie chat --trace` and ask `What day is it?`. The CLI writes JSON
+trace events to stderr when the request completes. Replies stay on stdout. Tracing is off by default.
 A successful mock run emits the following sequence.
 
 ```text
@@ -84,7 +101,7 @@ Create `agent.local.json` with the following settings and replace
 }
 ```
 
-Run `pnpm run chat --config agent.local.json`. Open the printed URL in a browser on the same
+Stop the Gateway and run `homie gateway start --config agent.local.json`. Open the printed URL in a browser on the same
 machine, sign in, and approve ChatGPT plan usage. Requests use the public
 Responses API. Manage access and plan usage in
 [ChatGPT settings](https://chatgpt.com/settings/usage).
@@ -92,9 +109,9 @@ Responses API. Manage access and plan usage in
 Homie saves its registration and OAuth credentials in the owner-only
 file `~/.config/homie/chatgpt-registration.json`. It reuses the authorization
 across restarts and refreshes expiring tokens automatically. If the grant
-expires or is revoked, Homie prompts for authorization again when refresh
-fails with `invalid_grant`. To explicitly sign in again, run
-`pnpm run chat --config agent.local.json --reauthorize`.
+expires or is revoked, stop the Gateway and run
+`homie gateway start --config agent.local.json --reauthorize`.
+An explicit `HOMIE_HOME` also relocates the registration file.
 This mode is intended for local personal use and requires an eligible plan.
 See [OpenAI's sign-in guide](https://developers.openai.com/siwc/token-sharing-open-source).
 

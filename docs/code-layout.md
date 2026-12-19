@@ -11,10 +11,10 @@ for their ownership and consistency rules.
 | `tasks` | Commitments, progress, and completion criteria. |
 | `agent` | Events, execution, scheduling, delivery, and delegation. |
 | `agent/memory.ts` | Attributed and scoped preferences and instructions used during agent execution. |
-| `app` | Server startup, composition, chat sessions, and household queries. |
-| `app/api` | REST routes, authentication, and request and response validation. |
-| `app/channels` | External chat channel integration contracts. |
-| `cli` | Terminal input and output over the REST API. |
+| `gateway` | Server startup, composition, chat sessions, and household queries. |
+| `gateway/api` | REST routes, authentication, and request and response validation. |
+| `channels` | External chat channel integration contracts. |
+| `cli` | Gateway process control and terminal chat over the REST API. |
 
 Agent modules use descriptive filenames in a flat directory. The
 `agent/model-provider/index.ts` exports the model interface and factory.
@@ -43,12 +43,12 @@ Web and device clients call the authorized server API and use its published
 request and response shapes. Server modules own authorization, model calls,
 and persistence.
 
-The [app entry point](../src/app/index.ts) starts the API and wires its chat
-operations through the [composition root](../src/app/composition.ts). Follow
+The [Gateway entry point](../src/gateway/index.ts) starts the API and wires its chat
+operations through the [composition root](../src/gateway/composition.ts). Follow
 the worker path into the
 [run coordinator](../src/agent/run-coordinator.ts) and
 [agent loop](../src/agent/agent-loop.ts). The
-[balance query](../src/app/household-queries.ts) calls Records directly
+[balance query](../src/gateway/household-queries.ts) calls Records directly
 through its scoped query interface.
 
 Use Node.js 24 and the pnpm version pinned in `package.json`. If Corepack

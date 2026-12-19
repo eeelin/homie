@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { composeChat } from "#app/composition.js";
+import { composeChat } from "#gateway/composition.js";
 import { mockProvider } from "#agent/model-provider/mock/index.js";
 
 const tool = { name: "get_current_time", input: {} };

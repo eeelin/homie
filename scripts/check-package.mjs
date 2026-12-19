@@ -13,7 +13,8 @@ const sandbox = mkdtempSync(join(tmpdir(), "homie-package-"));
 const prefix = join(sandbox, "prefix");
 const executable = join(prefix, "bin", "homie");
 const options = { cwd: sandbox, stdio: "pipe", encoding: "utf8", timeout: 90_000 };
-const cli = (args, input = "") => execFileSync(executable, args, { ...options, input, timeout: 10_000 });
+const cli = (args, input = "") => execFileSync(executable, args, { ...options, input, timeout: 10_000,
+  env: { ...process.env, HOMIE_HOME: join(sandbox, "profile") } });
 
 function install(archive) {
   execFileSync("npm", [
@@ -47,18 +48,24 @@ try {
 
   // The installed CLI must ignore configuration in an unrelated working directory.
   writeFileSync(join(sandbox, "agent.json"), "invalid");
+  cli(["init"]);
+  cli(["gateway", "start"]);
   const output = cli(["chat"], "Hello\nWhat day is it?\n/reset\n/exit\n");
   assert.match(output, /\[mock, turn 1\] Hello/);
   assert.match(output, /Today is \w+\./);
   assert.match(output, /Conversation cleared/);
+  assert.match(cli(["gateway", "status"]), /Gateway running/);
+  cli(["gateway", "stop"]);
   const custom = join(sandbox, "custom.json");
   writeFileSync(custom, JSON.stringify({ provider: "mock", model: "echo", auth: { type: "none" } }));
-  assert.match(cli(["chat", "--config", custom], "/exit\n"), /mock\/echo/);
-  assert.throws(() => cli(["chat", "--config", "agent.json"], "/exit\n"), /Invalid JSON in agent config/);
+  assert.match(cli(["gateway", "start", "--config", custom]), /mock\/echo/);
+  cli(["gateway", "stop"]);
+  assert.throws(() => cli(["gateway", "start", "--config", "agent.json"]), /Invalid JSON in agent config/);
   assert.throws(() => cli(["invalid"]), /Unknown command/);
   console.log("Installed help, mock chat, clock, reset and explicit configuration passed.");
   mkdirSync("test-results/package", { recursive: true });
   copyFileSync(join(sandbox, archive.filename), join("test-results/package", archive.filename));
 } finally {
+  try { cli(["gateway", "stop"]); } catch { /* Installation may have failed. */ }
   rmSync(sandbox, { recursive: true, force: true });
 }

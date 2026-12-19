@@ -165,4 +165,4 @@ jobs:
           if [[ "$CHANNEL" == next ]]; then flags+=(--prerelease --latest=false); fi
           gh release create "$GITHUB_REF_NAME" "eeelin-homie-$VERSION.tgz" SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${flags[@]}" \
-            --notes "Install with npm install -g @eeelin/homie@$VERSION using Node.js 24. Run homie chat --trace. See docs/chat.md for setup and limitations."
+            --notes "Install with npm install -g @eeelin/homie@$VERSION using Node.js 24. Run homie gateway start, then homie chat --trace. See docs/chat.md for setup and limitations."

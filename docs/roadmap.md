@@ -1,9 +1,9 @@
 # Homie development roadmap
 
-Ship a single-user CLI alpha first. Collect feedback on installation,
-model access, tool calls and traces before adding per-user settings and
-persistent chat. The stable v0.1.0 release must resume an earlier conversation
-after restart. Managing points and inviting household members come later.
+The first npm alpha shipped a terminal chat. The next milestone is a
+long-running Gateway with persistent conversations, CLI access and one
+IM channel. The stable v0.1.0 release must resume a conversation after
+restart. Family records and shared approvals come later.
 
 ## v0.1.0-alpha.1 trial
 
@@ -52,12 +52,11 @@ Follow the [public launch checklist](open-source.md) before and after the visibi
 ## v0.1.0 npm release
 
 The following is the intended stable release experience.
-Confirm control of the npm scope and check for command conflicts before
-adopting the candidate package name `@eeelin/homie`. Keep the command `homie`.
-
 ```sh
 npm install -g @eeelin/homie@latest
 homie --version
+homie init
+homie gateway start
 homie chat
 ```
 
@@ -69,20 +68,21 @@ install its exact version after checking local data compatibility.
 
 | Order | Reviewable change | Acceptance check |
 | --- | --- | --- |
-| 1 | CLI alpha | Publish the tested archive and verify a clean installation with npm. |
-| 2 | Trial feedback and public launch | Fix installation issues, complete the public repository checks above and switch subsequent releases to npm trusted publishing. |
-| 3 | Per-user configuration | Provide a credential-free default and an explicit configuration path. Resolve settings independently of the working directory. Keep model credentials outside the package and conversation store. |
-| 4 | Durable local conversation | Restore completed turns on startup, make `/reset` durable, and test failed requests, interrupted writes and concurrent launches. |
-| 5 | Release rehearsal | Test a clean install, an upgrade between candidate archives and rollback with a backup. Inspect the archive contents and run the entire suite. |
-| 6 | Publish and try the release | Publish the tested archive to npm from a reviewed tag. Attach setup, upgrade, recovery and known limitations to the matching GitHub Release. Run the published package on a clean machine with a real model. |
+| 1 | CLI alpha and trusted publishing | Install from npm and verify the workflow identity. Confirm direct publish on the next release. |
+| 2 | Local Gateway and profile | Start once, disconnect, reconnect from another directory and stop independently. |
+| 3 | Session management and SQLite | Restore completed turns on Gateway restart and make reset durable. Test concurrent writes and crash recovery. |
+| 4 | Channel routing | Route verified events through an in-process channel contract. Isolate sessions by member and audience. |
+| 5 | First IM integration | Exercise private messages and replies with a test account. Keep external access disabled by default. |
+| 6 | Identity and access | Require verified account binding and enforce scope before enabling IM access. Reject unknown senders and test isolation. |
+| 7 | Service installation and release | Test automatic startup, upgrade, backup, rollback and a clean install with a real model. |
 
 ### Conversation recovery
 
 Propose a local SQLite adapter behind a session store interface for this
 single-user release. Keep state in an owner-only data directory outside the
 global package and source tree. Document the path, backup process and deletion
-procedure. Keep the existing loopback API lifecycle. A separate server, Docker
-and a separately managed database are outside the first installation path.
+procedure. Keep SQLite inside the Gateway. The first installation should require only
+the npm package and Node.js.
 
 - Atomically save the user message and final reply before acknowledging success.
   Restore them in order. Exclude incomplete turns, tool observations, provider
@@ -97,7 +97,7 @@ and a separately managed database are outside the first installation path.
 ### Release acceptance
 
 1. Install the archive, start chat, give the model a synthetic fact and exit.
-2. Launch a new process in another directory. Ask a follow-up. Assert that
+2. Restart the Gateway and connect from another directory. Ask a follow-up. Assert that
    the prior exchange reaches a deterministic test provider in order, then
    repeat the trial with a real model. Verify the clock and opt-in trace.
 3. Upgrade via npm and confirm that settings and conversation history survive.
@@ -124,7 +124,7 @@ and a separately managed database are outside the first installation path.
    Enforce permissions during context assembly, tool execution and delivery.
    A child can request points, a parent can approve, and revocation while
    waiting blocks execution. Audit changes and keep private data out of groups.
-5. **First family channel (household trial).** Connect one chat platform.
+5. **First family channel (household trial).** Extend the private IM channel to household groups.
    Resolve senders, group and direct messages, quoted replies and delivery
    retries. A repeated delivery of a parent's points message credits once.
    Ask for clarification when the subject is ambiguous.
