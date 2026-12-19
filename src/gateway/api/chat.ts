@@ -14,7 +14,7 @@ interface GatewayApi {
   trace: AsyncLocalStorage<RunTrace[]>;
 }
 
-export function createChatServer({ chat, token, status, stop, trace }: GatewayApi) {
+export function createChatApi({ chat, token, status, stop, trace }: GatewayApi) {
   let busy = false;
   let stopping = false;
   return createServer(async (request, response) => {

@@ -8,7 +8,7 @@ import { loadAgentConfig } from "#agent/config.js";
 import { createModelProvider } from "#agent/model-provider/index.js";
 import type { RunTrace } from "#schema/agent/run-trace.js";
 import type { GatewayConnection, StartupEvent } from "#schema/gateway/runtime.js";
-import { createChatServer } from "./api/chat-server.js";
+import { createChatApi } from "./api/chat.js";
 import { composeChat } from "./composition.js";
 import { profile } from "./profile.js";
 
@@ -41,7 +41,7 @@ async function run() {
       await unlock();
     })();
   }
-  const server = createChatServer({ chat, token, status, trace, stop });
+  const server = createChatApi({ chat, token, status, trace, stop });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();
