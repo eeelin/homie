@@ -7,6 +7,7 @@ export interface Run {
   ownershipToken: string;
   deadlineAt: number;
   modelStepLimit: number;
+  toolTimeoutMs?: number;
 }
 
 export type RunOutcome =

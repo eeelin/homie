@@ -88,7 +88,7 @@ test("mock loop passes the complete observation back to the model", async () => 
       return { kind: "value", value };
     },
   }, { save: () => assert.fail("Unexpected yield") });
-  assert.deepEqual(await loop.execute({ modelStepLimit: 2 }, signal), { kind: "reply", text: JSON.stringify(value) });
+  assert.deepEqual(await loop.execute({ id: "test-run", event: { id: "test-event" }, deadlineAt: Date.now() + 30_000, modelStepLimit: 2 }, signal), { kind: "reply", text: JSON.stringify(value) });
   const reply = await mockProvider.next({ ...context, history, tools: [] }, signal);
   assert.equal(reply.kind, "reply");
 });
@@ -147,7 +147,7 @@ test("chat returns the registered clock result to both OpenAI transports", async
     stream([{ type: "message", content: [{ type: "output_text", text: answer.text }] }]),
   );
   for (const provider of [chat, responses]) {
-    assert.deepEqual(await composeChat(provider, () => new Date(utc)).send(question), answer);
+    assert.deepEqual(await composeChat(provider, { now: () => new Date(utc) }).send(question), answer);
   }
   assert.equal(requests.length, 4);
   assert.equal(requests[0].tools[0].function.name, clock.name);

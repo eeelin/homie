@@ -36,6 +36,35 @@ tool request without a reply ends the turn with an error before executing
 that tool. Only completed question and answer pairs enter session history.
 Tool observations stay with the current request.
 
+## Inspect a run
+
+Start `pnpm run chat --trace` and ask `What day is it?`. The CLI writes JSON
+trace events to stderr. Replies stay on stdout. Tracing is off by default.
+A successful mock run emits the following sequence.
+
+```text
+run.start
+model.start  step 1
+tool.start   step 1  get_current_time
+tool.end     step 1
+model.start  step 2
+run.end      step 2  reply
+```
+
+Each event includes a run UUID, a step number and elapsed milliseconds.
+The start event can include the internal event UUID. The run and step
+identify a tool attempt. Only advertised names appear. Trace events exclude
+messages, model call IDs, tool arguments, results, provider state, access
+scopes and raw errors. Ordinary CLI diagnostics also use stderr, so review
+any captured output before sharing it.
+
+Terminal chat allows 5 seconds per tool call within the overall 30-second
+deadline. Look for `step_limit`, `deadline`, `tool_timeout`, `cancelled` or
+`error` on an unsuccessful run. The harness signals cancellation and stops
+waiting for asynchronous work. A handler that ignores cancellation can
+continue running. Mutating handlers must check authorization and ownership
+before committing effects.
+
 ## ChatGPT plan sign-in
 
 Create `agent.local.json` with the following settings and replace

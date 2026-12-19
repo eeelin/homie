@@ -18,7 +18,7 @@ export class ChatSession {
   }
 
   async send(loop: AgentLoop, { text }: ChatMessage): Promise<ChatReply> {
-    const id = randomUUID();
+    const eventId = randomUUID();
     const timeout = 30_000;
     const scope: AccessScope = {
       householdId: "local",
@@ -26,12 +26,12 @@ export class ChatSession {
       audience: { kind: "private", memberId: "local" },
     };
     const outcome = await loop.execute({
-      id,
-      ownershipToken: id,
+      id: randomUUID(),
+      ownershipToken: randomUUID(),
       deadlineAt: Date.now() + timeout,
       modelStepLimit: 4,
       event: {
-        id, sourceKey: id, sessionId: this.sessionId, scope,
+        id: eventId, sourceKey: eventId, sessionId: this.sessionId, scope,
         payload: { kind: "message", text },
       },
     }, AbortSignal.timeout(timeout));

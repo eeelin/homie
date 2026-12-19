@@ -7,9 +7,12 @@ import { startAppServer } from "#app/index.js";
 async function main(): Promise<void> {
   const { values } = parseArgs({ options: {
     config: { type: "string", default: "agent.json" },
+    trace: { type: "boolean", default: false },
     reauthorize: { type: "boolean", default: false },
   } });
-  const api = await startAppServer(values.config, values.reauthorize);
+  const api = await startAppServer(values.config, values.reauthorize,
+    values.trace ? event => console.error(JSON.stringify(event)) : undefined,
+  );
   const terminal = createInterface({ input: process.stdin, output: process.stdout, terminal: Boolean(process.stdin.isTTY) });
   try {
     console.log(`Homie (${api.label}). Type /exit to quit or /reset to clear history.`);
