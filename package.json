@@ -21,7 +21,6 @@
     "CONTRIBUTING.md",
     "SECURITY.md"
   ],
-  "private": true,
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.34.10",
   "type": "module",

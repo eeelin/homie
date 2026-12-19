@@ -8,7 +8,8 @@ after restart. Managing points and inviting household members come later.
 ## v0.1.0-alpha.1 trial
 
 1. Verify the versioned npm archive in an isolated prefix, compare the CI
-   and local builds and publish a GitHub prerelease with SHA-256 checksums.
+   and local builds and follow the [release guide](releasing.md) to publish
+   to npm under `next` and attach the archive and checksum to a GitHub prerelease.
 2. Install the [packaged CLI](../README.md#try-the-packaged-cli) outside the
    source checkout. Check the version, ask for the weekday, inspect the clock
    trace, reset the session and try an explicit model configuration.
@@ -69,7 +70,7 @@ install its exact version after checking local data compatibility.
 | Order | Reviewable change | Acceptance check |
 | --- | --- | --- |
 | 1 | CLI alpha | Publish the tested archive and verify a clean installation with npm. |
-| 2 | Trial feedback and public launch | Fix installation issues, complete the public repository checks above and prepare the authenticated npm release workflow. |
+| 2 | Trial feedback and public launch | Fix installation issues, complete the public repository checks above and switch subsequent releases to npm trusted publishing. |
 | 3 | Per-user configuration | Provide a credential-free default and an explicit configuration path. Resolve settings independently of the working directory. Keep model credentials outside the package and conversation store. |
 | 4 | Durable local conversation | Restore completed turns on startup, make `/reset` durable, and test failed requests, interrupted writes and concurrent launches. |
 | 5 | Release rehearsal | Test a clean install, an upgrade between candidate archives and rollback with a backup. Inspect the archive contents and run the entire suite. |

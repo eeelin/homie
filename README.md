@@ -10,7 +10,17 @@ reminders, family chat channels and web or device clients are planned.
 
 ## Try the packaged CLI
 
-Download `eeelin-homie-0.1.0-alpha.1.tgz` and `SHA256SUMS` from the
+After the first [release](docs/releasing.md), install or update the alpha
+with Node.js 24 and npm.
+
+```sh
+npm install -g @eeelin/homie@next
+homie --version
+homie chat --trace
+```
+
+To test before publication, extract the `release-package` artifact from the
+PR's Release rehearsal. After publication, you can also download `eeelin-homie-0.1.0-alpha.1.tgz` and `SHA256SUMS` from the
 [GitHub prerelease](https://github.com/eeelin/homie/releases/tag/v0.1.0-alpha.1).
 With Node.js 24 and npm, run these commands from the download directory.
 On macOS, use `shasum -a 256 -c SHA256SUMS` for the checksum step.

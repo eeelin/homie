@@ -91,7 +91,7 @@ archive in `homie-npm` for 14 days. Nothing is published to npm.
 Packing rebuilds generated `dist/src/` and `dist/schema/` output and rejects
 changes to the default mock configuration. Keep private files outside the
 build directories. Use an explicit `--config` path with the installed CLI.
-The package remains private until release approval and scope verification.
+The separate [release workflow](releasing.md) publishes only on version tags.
 
 ## Tool calling protocol
 
