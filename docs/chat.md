@@ -1,14 +1,20 @@
 # Terminal Chat
 
-Use Node.js 24 and run `pnpm install --frozen-lockfile`. Start chatting without credentials:
+Use Node.js 24. After [installing the archive](../README.md#try-the-packaged-cli),
+run `homie chat` from any directory. For the commands below, replace
+`pnpm run chat` with `homie chat` when using the installed CLI.
+
+From a source checkout, run `pnpm install --frozen-lockfile`, then start
+chatting without credentials.
 
 ```sh
 pnpm run chat
 ```
 
-The default `agent.json` selects the mock provider. Its `echo` model
+The bundled `agent.json` selects the mock provider. Homie only loads a file
+from your working directory when you explicitly pass `--config`. Its `echo` model
 normally echoes your input and shows the conversation turn count. Use an ignored
-`agent.local.json` for local settings and select it with
+`agent.local.json` in a checkout for local settings and select it with
 `pnpm run chat --config agent.local.json`.
 
 Type `/reset` to clear the conversation or `/exit` to quit. History lives in the

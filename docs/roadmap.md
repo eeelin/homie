@@ -21,6 +21,8 @@ The [terminal guide](chat.md) describes what works from source. The
 
 ## Open the repository
 
+Follow the [public launch checklist](open-source.md) before and after the visibility change.
+
 1. **Prepare public documentation.** Describe supported features, limitations
    and a credential-free quick start. Verify the instructions from a clean
    checkout. Add contribution guidelines and a private vulnerability reporting

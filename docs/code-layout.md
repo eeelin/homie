@@ -67,7 +67,7 @@ Use the package aliases in tests to load compiled modules.
 | Integration | `test/integration/` for collaborating modules, including worker and provider flows | `pnpm run test:integration` |
 | E2E | `test/e2e/` for user workflows such as terminal chat over REST | `pnpm run test:e2e` |
 
-GitHub Actions runs the two static checks and three suites independently on
+GitHub Actions runs static checks, package verification and three suites independently on
 pull requests targeting `main` and pushes to `main`. Each new pull request
 revision cancels its superseded run. Open **Test Results** in the PR checks
 for the combined report and failure details. Each test job uploads a
@@ -78,6 +78,20 @@ Fork and Dependabot PRs skip publication because their tokens may be read-only.
 Check each job if a build fails before it produces a report.
 
 See the [PostgreSQL requirements](postgres.md) for persistence implementation.
+
+## npm package
+
+The CLI entry point is `src/cli/index.ts`. Run `pnpm run test:package` on
+Linux or macOS with npm and tar. It runs `npm pack`, checks the file list,
+installs a synthetic earlier version into a temporary global prefix, upgrades
+to the candidate and exercises the installed executable outside the checkout.
+It saves the tested archive under `test-results/package/`. CI retains that
+archive in `homie-npm` for 14 days. Nothing is published to npm.
+
+Packing rebuilds generated `dist/src/` and `dist/schema/` output and rejects
+changes to the default mock configuration. Keep private files outside the
+build directories. Use an explicit `--config` path with the installed CLI.
+The package remains private until release approval and scope verification.
 
 ## Tool calling protocol
 
