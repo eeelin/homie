@@ -1,9 +1,21 @@
 # Homie development roadmap
 
-Open Homie under Apache-2.0, then publish a CLI through npm for a single-user
-trial. The first release must let a user install and update Homie without a
-source checkout and continue the previous conversation after restarting.
-Managing points and inviting household members come later.
+Ship a single-user CLI alpha first. Collect feedback on installation,
+model access, tool calls and traces before adding per-user settings and
+persistent chat. The stable v0.1.0 release must resume an earlier conversation
+after restart. Managing points and inviting household members come later.
+
+## v0.1.0-alpha.1 trial
+
+1. Verify the versioned npm archive in an isolated prefix, compare the CI
+   and local builds and publish a GitHub prerelease with SHA-256 checksums.
+2. Install the [packaged CLI](../README.md#try-the-packaged-cli) outside the
+   source checkout. Check the version, ask for the weekday, inspect the clock
+   trace, reset the session and try an explicit model configuration.
+3. Record installation or sign-in problems using sanitized examples. History
+   is process-local for the alpha. Keep the stable npm channel unchanged.
+   Public npm distribution requires verified scope access and an authorized
+   publisher. Use the `next` tag for prereleases.
 
 ## Runtime baseline
 
@@ -38,7 +50,7 @@ Follow the [public launch checklist](open-source.md) before and after the visibi
 
 ## v0.1.0 npm release
 
-The following is the intended release experience. The package is unpublished.
+The following is the intended stable release experience.
 Confirm control of the npm scope and check for command conflicts before
 adopting the candidate package name `@eeelin/homie`. Keep the command `homie`.
 
@@ -56,8 +68,8 @@ install its exact version after checking local data compatibility.
 
 | Order | Reviewable change | Acceptance check |
 | --- | --- | --- |
-| 1 | Open-source preparation | Finish the public repository checks above and verify anonymous setup before publishing packages. |
-| 2 | Installable CLI | Expose the compiled CLI through npm `bin`. Install a local `npm pack` archive in an isolated prefix. Run help, version and mock chat outside the checkout with Node.js and npm alone. |
+| 1 | CLI alpha | Publish the tested archive and verify a clean installation with npm. |
+| 2 | Trial feedback and public launch | Fix installation issues, complete the public repository checks above and prepare the authenticated npm release workflow. |
 | 3 | Per-user configuration | Provide a credential-free default and an explicit configuration path. Resolve settings independently of the working directory. Keep model credentials outside the package and conversation store. |
 | 4 | Durable local conversation | Restore completed turns on startup, make `/reset` durable, and test failed requests, interrupted writes and concurrent launches. |
 | 5 | Release rehearsal | Test a clean install, an upgrade between candidate archives and rollback with a backup. Inspect the archive contents and run the entire suite. |

@@ -1,6 +1,6 @@
 {
   "name": "@eeelin/homie",
-  "version": "0.1.0-dev.0",
+  "version": "0.1.0-alpha.1",
   "description": "A household agent with a terminal chat and scoped tools",
   "repository": {
     "type": "git",

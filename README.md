@@ -10,16 +10,19 @@ reminders, family chat channels and web or device clients are planned.
 
 ## Try the packaged CLI
 
-The npm registry release is pending. With Node.js 24 and npm, download the
-`homie-npm` artifact from a trusted CI run, extract the ZIP and install the
-tested archive from its directory.
+Download `eeelin-homie-0.1.0-alpha.1.tgz` and `SHA256SUMS` from the
+[GitHub prerelease](https://github.com/eeelin/homie/releases/tag/v0.1.0-alpha.1).
+With Node.js 24 and npm, run these commands from the download directory.
+On macOS, use `shasum -a 256 -c SHA256SUMS` for the checksum step.
 
 ```sh
-npm install -g ./eeelin-homie-0.1.0-dev.0.tgz
+sha256sum -c SHA256SUMS
+npm install -g ./eeelin-homie-0.1.0-alpha.1.tgz
 homie --version
 homie chat --trace
 ```
 
+The alpha uses in-memory history. Exiting the CLI clears your conversation.
 Install a newer archive with the same command and its new filename.
 Use `npm uninstall -g @eeelin/homie` to remove the CLI.
 

@@ -33,7 +33,7 @@ the root of a transaction spanning the whole household.
 
 ## Runtime and deployment
 
-The [first npm release](roadmap.md#v010-npm-release) targets one local user.
+The [first stable npm release](roadmap.md#v010-npm-release) targets one local user.
 It proposes SQLite for conversation history behind a session store interface.
 The following PostgreSQL and worker design targets the later shared service.
 
