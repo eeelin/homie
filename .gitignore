@@ -2,3 +2,9 @@ node_modules/
 dist/
 agent.local.json
 test-results/
+.env
+.env.*
+*.tgz
+*.pem
+*.key
+chatgpt-registration.json
