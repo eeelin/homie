@@ -117,5 +117,8 @@ resource permissions at the point of access. Only validated values enter the
 next model step. A waiting reference suspends the run.
 
 The worker test uses `/tool get_current_time {}` with the mock provider and a
-fixed clock. Terminal chat keeps an empty registry until it supports multiple
-model steps.
+fixed clock. [Terminal chat](chat.md#try-the-clock) registers only the clock.
+The [chat context builder](../src/agent/context-builder.ts) combines completed
+messages, the current message event and this run's observations at each step.
+The worker can checkpoint and yield when it runs out of model steps. Terminal
+chat has no checkpoint store and reports step exhaustion to the caller.

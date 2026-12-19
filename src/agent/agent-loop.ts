@@ -9,7 +9,7 @@ export class AgentLoop {
     private readonly context: ContextBuilder,
     private readonly model: ModelProvider,
     private readonly tools: ToolGateway,
-    private readonly checkpoints: Checkpoints,
+    private readonly checkpoints?: Checkpoints,
   ) {}
 
   async execute(run: Run, signal: AbortSignal): Promise<RunOutcome> {
@@ -20,12 +20,15 @@ export class AgentLoop {
       const tools = await this.tools.available(run);
       signal.throwIfAborted();
       const turn = await this.model.next({ ...context, tools }, signal);
-      if (turn.kind === "reply") return turn;
       signal.throwIfAborted();
+      if (turn.kind === "reply") return turn;
+      // Without a checkpoint, a final tool call would have no consumer for its result.
+      if (!this.checkpoints && step + 1 === run.modelStepLimit) break;
       const result = await this.tools.execute(run, turn.call, signal);
       if (result.kind === "waiting") return result;
       observations.push({ role: "tool", turn, value: result.value });
     }
+    if (!this.checkpoints) throw new Error("Model step limit reached before a reply.");
     return { kind: "yield", checkpointRef: await this.checkpoints.save(run, observations, signal) };
   }
 }
