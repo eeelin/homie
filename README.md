@@ -10,14 +10,14 @@ Gateway clears it. IM channels and persistent sessions are planned.
 
 ## Try the packaged CLI
 
-Use Node.js 24 and npm. The Gateway first appears in the alpha.2 candidate.
+Use Node.js 24 and npm. Alpha.3 lets you check status and cancel pending browser sign-in with `homie gateway stop`.
 For an unpublished build, extract the `release-package` artifact from the
 Release rehearsal and run these commands in the extracted directory.
 Use `shasum -a 256 -c SHA256SUMS` for the checksum step on macOS.
 
 ```sh
 sha256sum -c SHA256SUMS
-npm install -g ./eeelin-homie-0.1.0-alpha.2.tgz
+npm install -g ./eeelin-homie-0.1.0-alpha.3.tgz
 homie init
 homie gateway start
 homie gateway status
