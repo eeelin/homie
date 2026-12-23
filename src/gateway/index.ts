@@ -3,14 +3,14 @@ import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import lockfile from "proper-lockfile";
 import { loadAgentConfig } from "#agent/config.js";
 import { createModelProvider } from "#agent/model-provider/index.js";
 import type { RunTrace } from "#schema/agent/run-trace.js";
 import type { GatewayConnection, StartupEvent } from "#schema/gateway/runtime.js";
 import { createChatApi } from "./api/chat.js";
+import type { ChatOperations } from "./chat-session.js";
 import { composeChat } from "./composition.js";
-import { profile } from "./profile.js";
+import { lockGateway, profile } from "./profile.js";
 
 function notify(event: StartupEvent) {
   process.send?.(event);
@@ -18,30 +18,28 @@ function notify(event: StartupEvent) {
 
 async function run() {
   const { home, runtime, config: defaultConfig } = profile();
-  // OAuth locks the profile directory. Keep the service lock on a distinct resource.
-  const unlock = await lockfile.lock(runtime, { realpath: false, lockfilePath: join(home, "gateway.lock") }).catch(error => {
-    if (error.code === "ELOCKED") throw new Error("Gateway already running or starting. After a crash retry in 10 seconds.");
-    throw error;
-  });
+  const unlock = await lockGateway();
   const config = await loadAgentConfig(process.argv[2] ?? defaultConfig);
-  const model = await createModelProvider(config, {
-    directory: home,
-    reauthorize: process.argv[3] === "--reauthorize",
-    authorize: url => notify({ kind: "authorize", url }),
-  });
   const trace = new AsyncLocalStorage<RunTrace[]>();
-  const chat = composeChat(model, { trace: event => trace.getStore()?.push(event) });
-  const status = { pid: process.pid, label: `${config.provider}/${config.model}` };
+  let chat: ChatOperations | undefined;
+  const status = {
+    get starting() { return !chat; },
+    pid: process.pid,
+    label: `${config.provider}/${config.model}`,
+  };
   const token = randomBytes(32).toString("base64url");
   let closing: Promise<void> | undefined;
   function stop() {
     return closing ??= (async () => {
+      const closed = once(server, "close");
       server.close();
       await rm(runtime, { force: true });
       await unlock();
+      // A pending OAuth listener can outlive the control API. Flush the stop reply first.
+      if (!chat) void closed.then(() => process.exit(0));
     })();
   }
-  const server = createChatApi({ chat, token, status, trace, stop });
+  const server = createChatApi({ getChat: () => chat, token, status, trace, stop });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();
@@ -52,6 +50,23 @@ async function run() {
   await rename(temporary, runtime);
   process.once("SIGTERM", stop);
   process.once("SIGINT", stop);
+  // Publish the control API before waiting for interactive sign-in.
+  process.once("disconnect", stop);
+  if (process.send && !process.connected) return stop();
+  try {
+    const model = await createModelProvider(config, {
+      directory: home,
+      reauthorize: process.argv[3] === "--reauthorize",
+      authorize: url => notify({ kind: "authorize", url }),
+    });
+    if (closing) return;
+    chat = composeChat(model, { trace: event => trace.getStore()?.push(event) });
+  } catch (error) {
+    if (closing) return;
+    await rm(runtime, { force: true });
+    throw error;
+  }
+  process.off("disconnect", stop);
   notify({ kind: "ready", status });
   process.disconnect?.();
 }

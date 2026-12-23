@@ -4,7 +4,8 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { test } from "node:test";
-import { terminal } from "./terminal.mjs";
+import { spawn } from "node:child_process";
+import { executable, terminal } from "./terminal.mjs";
 
 test("Gateway outlives clients, shares a session across directories and stops independently", async t => {
   const { home, run, cli } = terminal(t);
@@ -48,11 +49,12 @@ test("initialization preserves settings and a failed startup allows explicit rec
 });
 
 test("Gateway recovers a stale profile after an abrupt exit", t => {
-  const { home, cli } = terminal(t);
+  const { home, cli, run } = terminal(t);
   const started = cli("gateway", "start");
   const pid = Number(/PID (\d+)/.exec(started)[1]);
   process.kill(pid, "SIGKILL");
-  assert.match(cli("gateway", "status"), /stopped/);
+  assert.match(run(["gateway", "status"]).stderr, /locked but unreachable/);
+  assert.match(run(["gateway", "stop"]).stderr, /locked but unreachable/);
   // Simulate expiry of the lock heartbeat without sleeping for ten seconds.
   utimesSync(join(home, "gateway.lock"), 1, 1);
   assert.match(cli("gateway", "start"), /started/);
@@ -111,4 +113,35 @@ test("saved OAuth credentials and the Gateway lock can coexist in one profile", 
   assert.match(cli("gateway", "stop"), /stopped/);
   assert.equal(existsSync(join(home, "gateway.lock")), false);
   assert.match(cli("gateway", "start"), /openai\/test/);
+});
+
+test("pending OAuth can be stopped and restarted without leaving a detached process", async t => {
+  const { home, cli, run } = terminal(t);
+  writeFileSync(join(home, "agent.json"), JSON.stringify({
+    provider: "openai", model: "test", auth: { type: "chatgpt-oauth" },
+  }));
+
+  for (const cancel of ["stop", "interrupt"]) {
+    const child = spawn(process.execPath, [executable, "gateway", "start", "--reauthorize"], {
+      env: { ...process.env, HOMIE_HOME: home }, stdio: ["ignore", "pipe", "ignore"], timeout: 10_000,
+    });
+    const exited = once(child, "exit");
+    // Wait for the browser prompt without logging the authorization URL.
+    await once(child.stdout, "data", { signal: AbortSignal.timeout(5000) });
+    assert.match(cli("gateway", "status"), /Gateway starting/);
+    assert.match(run(["chat"]).stderr, /still starting/);
+    assert.match(run(["gateway", "start"]).stderr, /already running/);
+    if (cancel === "stop") {
+      assert.match(cli("gateway", "stop"), /stopped/);
+    } else {
+      child.kill("SIGINT");
+    }
+    await exited;
+    await t.waitFor(() => {
+      assert.equal(existsSync(join(home, "gateway.json")), false);
+      assert.equal(existsSync(join(home, "gateway.lock")), false);
+      assert.equal(existsSync(home + ".lock"), false);
+    });
+    assert.match(cli("gateway", "status"), /stopped/);
+  }
 });

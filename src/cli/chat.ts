@@ -7,6 +7,7 @@ import { connect, request } from "./gateway.js";
 export async function chat(trace: boolean): Promise<void> {
   const api = await connect();
   if (!api) throw new Error("Gateway stopped. Run homie gateway start first.");
+  if (api.status.starting) throw new Error("Gateway is still starting. Finish authorization in the original terminal.");
   const terminal = createInterface({ input: process.stdin, output: process.stdout, terminal: Boolean(process.stdin.isTTY) });
   try {
     console.log(`Homie (${api.status.label}). Type /exit to quit or /reset to clear history.`);

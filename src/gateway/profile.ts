@@ -2,6 +2,7 @@ import { constants } from "node:fs";
 import { copyFile, lstat, mkdir, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
+import lockfile from "proper-lockfile";
 import { Value } from "@sinclair/typebox/value";
 import { GatewayConnectionSchema, type GatewayConnection } from "#schema/gateway/runtime.js";
 
@@ -9,6 +10,29 @@ export function profile() {
   const home = process.env.HOMIE_HOME || join(homedir(), ".config", "homie");
   if (!isAbsolute(home)) throw new Error("HOMIE_HOME must be an absolute path.");
   return { home, config: join(home, "agent.json"), runtime: join(home, "gateway.json") };
+}
+
+// OAuth locks the profile directory. Keep the service lock on a distinct resource.
+function serviceLock() {
+  const { home, runtime } = profile();
+  return { runtime, options: { realpath: false, lockfilePath: join(home, "gateway.lock") } };
+}
+
+export function isGatewayLocked() {
+  const { runtime, options } = serviceLock();
+  return lockfile.check(runtime, options);
+}
+
+export async function lockGateway() {
+  const { runtime, options } = serviceLock();
+  try {
+    return await lockfile.lock(runtime, options);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ELOCKED") {
+      throw new Error("Gateway already running or starting. Check homie gateway status. Use homie gateway stop to cancel startup.");
+    }
+    throw error;
+  }
 }
 
 async function checkDirectory(home: string) {
