@@ -49,6 +49,7 @@ try {
   // The installed CLI must ignore configuration in an unrelated working directory.
   writeFileSync(join(sandbox, "agent.json"), "invalid");
   cli(["init"]);
+  assert.match(cli(["channels", "weixin", "status"]), /disabled/);
   cli(["gateway", "start"]);
   const output = cli(["chat"], "Hello\nWhat day is it?\n/reset\n/exit\n");
   assert.match(output, /\[mock, turn 1\] Hello/);

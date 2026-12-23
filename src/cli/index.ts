@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { initialize } from "#gateway/profile.js";
 import { gateway } from "./gateway.js";
+import { weixin } from "./weixin.js";
 import { chat } from "./chat.js";
 
 // The executable lives at dist/src/cli/index.js in both source builds and npm installs.
@@ -11,6 +12,7 @@ const help = `Usage: homie init
        homie gateway start [--config <file>] [--reauthorize]
        homie gateway status
        homie gateway stop
+       homie channels weixin <login|status|logout>
        homie chat [--trace]
        homie --help
        homie --version
@@ -50,6 +52,8 @@ async function main(): Promise<void> {
     console.log(`Gateway configuration: ${await initialize()}`);
   } else if (command === "gateway" && positionals.length === 2 && action && ["start", "stop", "status"].includes(action)) {
     await gateway(action, values.config, values.reauthorize);
+  } else if (command === "channels" && action === "weixin" && positionals.length === 3) {
+    await weixin(positionals[2]!);
   } else if (command === "chat" && positionals.length === 1) {
     await chat(values.trace);
   } else {

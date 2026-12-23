@@ -35,8 +35,9 @@ loads configuration from an arbitrary working directory.
 
 ## Session and API
 
-All clients of one profile share a single in-memory session. Use `/exit`
-to disconnect or `/reset` to erase the conversation for all clients.
+Terminal clients of one profile share a single in-memory session.
+[Weixin](weixin.md) uses a separate private session. Use `/exit`
+to disconnect or `/reset` to erase the conversation for all terminal clients.
 A Gateway restart clears history. Use separate profiles for separate users.
 
 The Gateway binds to a random port on `127.0.0.1`. The owner-only

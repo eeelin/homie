@@ -10,6 +10,8 @@ import type { GatewayConnection, StartupEvent } from "#schema/gateway/runtime.js
 import { createChatApi } from "./api/chat.js";
 import type { ChatOperations } from "./chat-session.js";
 import { composeChat } from "./composition.js";
+import { TurnQueue } from "./turn-queue.js";
+import { WeixinChannel } from "./weixin.js";
 import { lockGateway, profile } from "./profile.js";
 
 function notify(event: StartupEvent) {
@@ -21,8 +23,11 @@ async function run() {
   const unlock = await lockGateway();
   const config = await loadAgentConfig(process.argv[2] ?? defaultConfig);
   const trace = new AsyncLocalStorage<RunTrace[]>();
+  const weixin = new WeixinChannel();
+  const turns = new TurnQueue();
   let chat: ChatOperations | undefined;
   const status = {
+    get weixin() { return weixin.status; },
     get starting() { return !chat; },
     pid: process.pid,
     label: `${config.provider}/${config.model}`,
@@ -33,13 +38,14 @@ async function run() {
     return closing ??= (async () => {
       const closed = once(server, "close");
       server.close();
+      await weixin.stop();
       await rm(runtime, { force: true });
       await unlock();
       // A pending OAuth listener can outlive the control API. Flush the stop reply first.
       if (!chat) void closed.then(() => process.exit(0));
     })();
   }
-  const server = createChatApi({ getChat: () => chat, token, status, trace, stop });
+  const server = createChatApi({ turns, getChat: () => chat, token, status, trace, stop });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();
@@ -59,6 +65,8 @@ async function run() {
       reauthorize: process.argv[3] === "--reauthorize",
       authorize: url => notify({ kind: "authorize", url }),
     });
+    if (closing) return;
+    await weixin.start(home, model, turns);
     if (closing) return;
     chat = composeChat(model, { trace: event => trace.getStore()?.push(event) });
   } catch (error) {

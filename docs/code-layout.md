@@ -13,7 +13,7 @@ for their ownership and consistency rules.
 | `agent/memory.ts` | Attributed and scoped preferences and instructions used during agent execution. |
 | `gateway` | Server startup, composition, chat sessions, and household queries. |
 | `gateway/api` | REST routes, authentication, and request and response validation. |
-| `channels` | External chat channel integration contracts. |
+| `channels` | Channel contracts and Weixin iLink login, polling and delivery. |
 | `cli` | Gateway process control and terminal chat over the REST API. |
 
 Agent modules use descriptive filenames in a flat directory. The

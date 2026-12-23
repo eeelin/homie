@@ -70,9 +70,9 @@ install its exact version after checking local data compatibility.
 | --- | --- | --- |
 | 1 | CLI alpha and trusted publishing | Install from npm and verify the workflow identity. Confirm direct publish on the next release. |
 | 2 | Local Gateway and profile | Start once, disconnect, reconnect from another directory and stop independently. |
-| 3 | Session management and SQLite | Restore completed turns on Gateway restart and make reset durable. Test concurrent writes and crash recovery. |
-| 4 | Channel routing | Route verified events through an in-process channel contract. Isolate sessions by member and audience. |
-| 5 | First IM integration | Exercise private messages and replies with a test account. Keep external access disabled by default. |
+| 3 | Weixin private channel | Bind the scanning account, verify private text and clock replies and isolate CLI history. Store progress and replay IDs across restarts. |
+| 4 | Session management and SQLite | Restore completed turns on Gateway restart and make reset durable. Test concurrent writes and crash recovery. |
+| 5 | Channel routing | Generalize private session routing to verified members and audiences. |
 | 6 | Identity and access | Require verified account binding and enforce scope before enabling IM access. Reject unknown senders and test isolation. |
 | 7 | Service installation and release | Test automatic startup, upgrade, backup, rollback and a clean install with a real model. |
 
@@ -87,7 +87,7 @@ the npm package and Node.js.
 - Atomically save the user message and final reply before acknowledging success.
   Restore them in order. Exclude incomplete turns, tool observations, provider
   replay state, credentials and traces.
-- Start with one active conversation per local profile. Prevent concurrent
+- Start with one active conversation per private channel identity in each profile. Prevent concurrent
   writers from silently overwriting it. Keep separate profiles isolated.
 - Make local storage and model transmission clear. Switching to a different
   provider or endpoint must not silently send earlier private conversations.

@@ -8,3 +8,5 @@ test-results/
 *.pem
 *.key
 chatgpt-registration.json
+weixin.json
+.weixin-*
