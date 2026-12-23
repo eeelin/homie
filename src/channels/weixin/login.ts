@@ -1,11 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import type { WeixinAccount } from "#schema/channels/weixin/account.js";
 import { loginOrigin, pollLogin, requestQr, trustedOrigin } from "./ilink.js";
-
-interface LoginPrompt {
-  display(content: string): void;
-  pin(signal: AbortSignal): Promise<string>;
-}
+import type { LoginPrompt } from "../channel.js";
 
 export async function login(prompt: LoginPrompt): Promise<WeixinAccount> {
   const deadline = AbortSignal.timeout(300_000);

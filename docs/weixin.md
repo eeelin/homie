@@ -46,6 +46,7 @@ provider. Only link an account whose messages you want processed this way.
 | polling | The channel is active. |
 | retrying | Check connectivity. Requests retry with backoff up to 30 seconds. A pending delivery blocks later messages. |
 | login-required | Stop the Gateway, log in again and restart. |
+| failed | Restart the Gateway and check the channel status again. |
 | storage-error | Check the profile permissions and available disk space before restarting. |
 
 To remove local access, run

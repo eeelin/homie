@@ -3,7 +3,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { Value } from "@sinclair/typebox/value";
 import { ChatMessageSchema } from "#schema/agent/api/chat.js";
 import { DirectTextSchema } from "#schema/channels/weixin/protocol.js";
-import type { WeixinAccount, WeixinStatus } from "#schema/channels/weixin/account.js";
+import type { ChannelStatus } from "#schema/channels/status.js";
+import type { WeixinAccount } from "#schema/channels/weixin/account.js";
 import type { PrivateTextChannel } from "../chat.js";
 import { saveAccount } from "./account.js";
 import { LoginRequired, poll, reply } from "./ilink.js";
@@ -20,7 +21,7 @@ export function directMessage(account: WeixinAccount, raw: unknown) {
 }
 
 export async function monitor(home: string, account: WeixinAccount, channel: PrivateTextChannel,
-  signal: AbortSignal, status: (value: WeixinStatus) => void) {
+  signal: AbortSignal, status: (value: ChannelStatus) => void) {
   let timeout = 40_000;
   async function retry<T>(operation: () => Promise<T>): Promise<T> {
     let backoff = 1000;

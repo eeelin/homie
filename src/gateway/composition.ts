@@ -39,7 +39,7 @@ function composeAgent(ports: AgentPorts, checkpoints?: Checkpoints): AgentLoop {
 }
 
 interface ChatOptions {
-  memberId?: "local" | "weixin-owner";
+  memberId?: "local" | `channel:${string}`;
   now?: () => Date;
   trace?: TraceSink;
 }
