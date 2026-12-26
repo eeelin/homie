@@ -3,21 +3,22 @@
 Homie is a household agent in early development. The goal is to let family
 members manage shared records and follow up on tasks through chat.
 
-A local Gateway runs in the background and owns one private chat session.
+A local Gateway runs in the background and owns a private terminal session.
 Connect from multiple terminals, try the read-only clock tool and inspect a
 run trace. Closing a terminal keeps the conversation alive. Stopping the
-Gateway clears it. IM channels and persistent sessions are planned.
+Gateway clears it. You can also [link Weixin ClawBot](docs/weixin.md)
+for private text chat with a separate conversation history.
 
 ## Try the packaged CLI
 
-Use Node.js 24 and npm. The Gateway first appears in the alpha.2 candidate.
+Use Node.js 24 and npm. The alpha.4 candidate adds optional Weixin private chat.
 For an unpublished build, extract the `release-package` artifact from the
 Release rehearsal and run these commands in the extracted directory.
 Use `shasum -a 256 -c SHA256SUMS` for the checksum step on macOS.
 
 ```sh
 sha256sum -c SHA256SUMS
-npm install -g ./eeelin-homie-0.1.0-alpha.2.tgz
+npm install -g ./eeelin-homie-0.1.0-alpha.4.tgz
 homie init
 homie gateway start
 homie gateway status
@@ -50,6 +51,7 @@ or `/exit` to quit. See [Terminal chat](docs/chat.md) to configure OpenAI.
 
 ## Project guides
 
+- [Weixin ClawBot setup](docs/weixin.md)
 - [Development roadmap and release plan](docs/roadmap.md)
 - [Target architecture](docs/architecture.md)
 - [Code layout and development checks](docs/code-layout.md)

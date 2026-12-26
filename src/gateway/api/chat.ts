@@ -4,9 +4,11 @@ import { Value } from "@sinclair/typebox/value";
 import { ChatErrorSchema, ChatMessageSchema, ChatReplySchema } from "#schema/agent/api/chat.js";
 import { GatewayStatusSchema, type GatewayStatus } from "#schema/gateway/runtime.js";
 import type { RunTrace } from "#schema/agent/run-trace.js";
+import type { TurnQueue } from "../turn-queue.js";
 import type { ChatOperations } from "../chat-session.js";
 
 interface GatewayApi {
+  turns: TurnQueue;
   getChat(): ChatOperations | undefined;
   token: string;
   status: GatewayStatus;
@@ -14,7 +16,7 @@ interface GatewayApi {
   trace: AsyncLocalStorage<RunTrace[]>;
 }
 
-export function createChatApi({ getChat, token, status, stop, trace }: GatewayApi) {
+export function createChatApi({ turns, getChat, token, status, stop, trace }: GatewayApi) {
   let busy = false;
   let stopping = false;
   return createServer(async (request, response) => {
@@ -47,7 +49,7 @@ export function createChatApi({ getChat, token, status, stop, trace }: GatewayAp
       response.setHeader("Allow", "POST, DELETE");
       return fail(405, "Method not allowed.");
     }
-    if (busy) return fail(409, "A message is already being processed.");
+    if (busy || turns.busy) return fail(409, "A message is already being processed.");
     if (request.method === "DELETE") {
       chat.reset();
       response.writeHead(204).end();
@@ -60,7 +62,7 @@ export function createChatApi({ getChat, token, status, stop, trace }: GatewayAp
     try {
       const message = await readJson(request);
       if (!Value.Check(ChatMessageSchema, message)) return fail(400, "Invalid chat message.");
-      const reply = await (events ? trace.run(events, () => chat.send(message)) : chat.send(message));
+      const reply = await turns.run(() => events ? trace.run(events, () => chat.send(message)) : chat.send(message));
       sendJson(response, 200, Value.Encode(ChatReplySchema, { ...reply, ...diagnostic }));
     } catch (error) {
       if (error instanceof InvalidBody) return fail(error.status, error.message);

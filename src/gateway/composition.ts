@@ -39,19 +39,21 @@ function composeAgent(ports: AgentPorts, checkpoints?: Checkpoints): AgentLoop {
 }
 
 interface ChatOptions {
+  memberId?: "local" | `channel:${string}`;
   now?: () => Date;
   trace?: TraceSink;
 }
 
 export function composeChat(model: ModelProvider, options: ChatOptions = {}): ChatOperations {
-  const session = new ChatSession();
+  const memberId = options.memberId ?? "local";
+  const session = new ChatSession(memberId);
   const toolRegistry = new ToolRegistry();
   const clock = clockTool(options.now);
   toolRegistry.register(clock);
   const toolPolicy: ToolPolicy = {
     canDiscover: async ({ householdId, actor, audience }, name) =>
       name === clock.name && householdId === "local" &&
-      actor.kind === "member" && actor.memberId === "local" &&
+      actor.kind === "member" && actor.memberId === memberId &&
       audience.kind === "private" && audience.memberId === actor.memberId,
     canExecute: async (_, call) => call.name === clock.name,
   };
@@ -62,5 +64,5 @@ export function composeChat(model: ModelProvider, options: ChatOptions = {}): Ch
     toolRegistry,
     toolPolicy,
   });
-  return { send: message => session.send(agent, message), reset: () => session.reset() };
+  return { send: (message, signal) => session.send(agent, message, signal), reset: () => session.reset() };
 }

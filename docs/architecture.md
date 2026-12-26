@@ -38,8 +38,15 @@ It owns provider startup, the local REST API, sessions and the agent loop.
 The CLI launches or stops the process and connects as an API client.
 The tool gateway inside the agent is a separate policy boundary for tool calls.
 
-Start with one private in-memory session per local profile. Future IM
-adapters run in the Gateway process behind the channel contract. Verify
+Each profile has a private terminal session and an optional private Weixin
+session. The [Weixin adapter](weixin.md) runs in the Gateway process. It
+checks the sender against the account that confirmed the binding. The
+Gateway maps this principal to a separate private scope with only the
+read-only clock tool. A shared queue serializes model runs. The terminal
+returns HTTP 409 while busy and the poller waits for a turn. Each channel
+has separate history and reset behavior. Both histories live in memory.
+
+For additional channels, verify
 the sender, bind the external account to a member and resolve the audience
 before routing a message. Keep transport identity, member identity and
 session identity separate. Never attach an IM chat to the local owner session

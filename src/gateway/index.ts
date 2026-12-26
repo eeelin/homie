@@ -5,11 +5,14 @@ import { rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadAgentConfig } from "#agent/config.js";
 import { createModelProvider } from "#agent/model-provider/index.js";
+import { channels } from "#channels/index.js";
 import type { RunTrace } from "#schema/agent/run-trace.js";
 import type { GatewayConnection, StartupEvent } from "#schema/gateway/runtime.js";
 import { createChatApi } from "./api/chat.js";
 import type { ChatOperations } from "./chat-session.js";
 import { composeChat } from "./composition.js";
+import { TurnQueue } from "./turn-queue.js";
+import { ChannelHost } from "./channels.js";
 import { lockGateway, profile } from "./profile.js";
 
 function notify(event: StartupEvent) {
@@ -21,8 +24,11 @@ async function run() {
   const unlock = await lockGateway();
   const config = await loadAgentConfig(process.argv[2] ?? defaultConfig);
   const trace = new AsyncLocalStorage<RunTrace[]>();
+  const turns = new TurnQueue();
+  const host = new ChannelHost(turns);
   let chat: ChatOperations | undefined;
   const status = {
+    channels: host.statuses,
     get starting() { return !chat; },
     pid: process.pid,
     label: `${config.provider}/${config.model}`,
@@ -33,13 +39,14 @@ async function run() {
     return closing ??= (async () => {
       const closed = once(server, "close");
       server.close();
+      await host.stop();
       await rm(runtime, { force: true });
       await unlock();
       // A pending OAuth listener can outlive the control API. Flush the stop reply first.
       if (!chat) void closed.then(() => process.exit(0));
     })();
   }
-  const server = createChatApi({ getChat: () => chat, token, status, trace, stop });
+  const server = createChatApi({ turns, getChat: () => chat, token, status, trace, stop });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();
@@ -60,6 +67,9 @@ async function run() {
       authorize: url => notify({ kind: "authorize", url }),
     });
     if (closing) return;
+    for (const channel of channels) {
+      host.start(channel, home, composeChat(model, { memberId: `channel:${channel.id}` }));
+    }
     chat = composeChat(model, { trace: event => trace.getStore()?.push(event) });
   } catch (error) {
     if (closing) return;

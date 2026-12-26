@@ -1,3 +1,4 @@
+import { ChannelStatusSchema } from "#schema/channels/status.js";
 import { Type, type Static } from "@sinclair/typebox";
 
 export const GatewayConnectionSchema = Type.Object({
@@ -8,6 +9,7 @@ export const GatewayConnectionSchema = Type.Object({
 
 export const GatewayStatusSchema = Type.Object({
   label: Type.String(),
+  channels: Type.Optional(Type.Record(Type.String(), ChannelStatusSchema)),
   starting: Type.Optional(Type.Boolean()),
   pid: Type.Integer({ minimum: 1 }),
 }, { additionalProperties: false });

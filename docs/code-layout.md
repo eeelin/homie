@@ -13,8 +13,15 @@ for their ownership and consistency rules.
 | `agent/memory.ts` | Attributed and scoped preferences and instructions used during agent execution. |
 | `gateway` | Server startup, composition, chat sessions, and household queries. |
 | `gateway/api` | REST routes, authentication, and request and response validation. |
-| `channels` | External chat channel integration contracts. |
+| `channels` | Channel contracts and Weixin iLink login, polling and delivery. |
 | `cli` | Gateway process control and terminal chat over the REST API. |
+
+Register private text channels in `src/channels/index.ts`. Each implementation
+owns its credentials, login flow, sender checks and transport in
+`src/channels/<id>/`. Put its wire and storage schemas in
+`schema/channels/<id>/`. The Gateway creates a private session per registered
+channel, serializes turns and exposes `channels[id]` in its status response.
+The CLI dispatches commands through the same registry.
 
 Agent modules use descriptive filenames in a flat directory. The
 `agent/model-provider/index.ts` exports the model interface and factory.
